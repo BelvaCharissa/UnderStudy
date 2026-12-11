@@ -13,7 +13,7 @@ Understudy is a web app for learners (responsive, works on phones) that turns *y
 
 Built for Edvinci AI Hackathon 2026, problem statement **PS-01: AI for learning**.
 
-- **Live app:** https://understudy-belvahave-8996.vercel.app (see the deployment note at the end)
+- **Live app:** https://understudy-azure-seven.vercel.app
 - **Sample document:** [`public/sample/intro-to-machine-learning.pdf`](public/sample/intro-to-machine-learning.pdf), 29 lecture slides on machine learning basics. Also available in the app via **Try the sample**.
 
 ---
