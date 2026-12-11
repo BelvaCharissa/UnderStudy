@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 import { buildPath, nodeHref } from "@/lib/path";
 import { countdownLabel, daysUntil, sortedExams } from "@/lib/plan";
 import { greeting } from "@/lib/gamification";
-import { IconArrowRight, IconBolt, IconCalendar, IconCheck, IconFlame, IconLock, IconPlus, IconStar, IconTarget, IconTrophy } from "../icons";
+import { IconArrowRight, IconBolt, IconCalendar, IconCheck, IconFlame, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget, IconTrophy } from "../icons";
 import { Mascot } from "../mascot";
 import { buttonClass, CARD_BG, CARD_SOFT, cx, StatusChip } from "../ui";
 
@@ -44,7 +44,7 @@ export function HomeView() {
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-7">
       <div className="flex min-w-0 flex-col gap-5">
         {/* greeting */}
-        <section className="relative overflow-hidden rounded-[1.75rem] bg-grape p-5 text-white sm:p-6">
+        <section className="relative overflow-hidden rounded-2xl bg-sky-deep p-5 text-white sm:p-6">
           <div className="relative z-10 max-w-[30rem] pr-24 sm:pr-0">
             <p className="font-display text-sm font-semibold uppercase tracking-widest text-white/75">
               {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
@@ -93,9 +93,10 @@ export function HomeView() {
                 Open path
               </Link>
             </div>
+            <div className="relative">
             <Link
               href={`/material?id=${focus.material.id}`}
-              className="flex items-center gap-4 rounded-3xl border-2 border-line bg-white p-4 transition hover:border-line-strong"
+              className="flex items-center gap-4 rounded-2xl border-2 border-line bg-white p-4 pr-16 transition hover:border-line-strong"
             >
               <span className={cx("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-[inset_0_-4px_0_rgb(0_0_0/0.12)]", CARD_BG[focus.material.color])}>
                 <IconStar size={30} className="text-ink" />
@@ -115,6 +116,17 @@ export function HomeView() {
                 </span>
               </span>
             </Link>
+            {focus.path.current?.type === "topic" && (
+              <Link
+                href={`/listen?id=${focus.material.id}&topic=${focus.path.current.topic.id}`}
+                aria-label={`Listen to ${focus.path.current.topic.title}`}
+                title="Listen instead of reading"
+                className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-line bg-white text-grape-deep shadow-[0_3px_0_var(--color-line)] hover:bg-grape-soft"
+              >
+                <IconHeadphones size={22} />
+              </Link>
+            )}
+            </div>
           </section>
         )}
 

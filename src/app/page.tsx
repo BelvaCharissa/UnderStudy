@@ -73,7 +73,7 @@ export default function Landing() {
             Understudy turns your slides and notes into a learning path of short lessons. It asks questions that test real understanding, marks your answers with quotes from your material, and keeps bringing back what you find hard.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link href="/login?mode=signup" className={buttonClass("orange", "lg", "sm:px-9")}>
+            <Link href="/login?mode=signup" className={buttonClass("leaf", "lg", "sm:px-9")}>
               Try it now
             </Link>
             <Link href="/login" className={buttonClass("white", "lg")}>

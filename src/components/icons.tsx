@@ -273,3 +273,32 @@ export const IconMap = (p: P) => (
     <path d="M9 5v12.5M15 7v12.5" />
   </Svg>
 );
+
+export const IconHeadphones = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3.5" y="14" width="4.5" height="6.5" rx="2" />
+    <rect x="16" y="14" width="4.5" height="6.5" rx="2" />
+  </Svg>
+);
+export const IconPlay = (p: P) => (
+  <Svg {...p}>
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+  </Svg>
+);
+export const IconPause = (p: P) => (
+  <Svg {...p}>
+    <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+    <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+  </Svg>
+);
+export const IconPrev = (p: P) => (
+  <Svg {...p}>
+    <path d="M17 6v12l-8.5-6zM7 6v12" />
+  </Svg>
+);
+export const IconNext = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 6v12l8.5-6zM17 6v12" />
+  </Svg>
+);

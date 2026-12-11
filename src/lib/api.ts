@@ -54,5 +54,7 @@ export const api = {
   }) => post<AiEnvelope<TutorReply>>("/api/ask", b),
   translate: (b: { texts: string[]; language: string }) => post<AiEnvelope<string[]>>("/api/translate", b),
   fetchUrl: (b: { url: string }) => post<{ title: string; pages: Page[] }>("/api/fetch-url", b),
+  explain: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string }) =>
+    post<AiEnvelope<{ parts: { text: string; citation: Citation }[] }>>("/api/explain", b),
   ocr: (b: { images: { data: string; mediaType: string }[] }) => post<AiEnvelope<string[]>>("/api/ocr", b),
 };

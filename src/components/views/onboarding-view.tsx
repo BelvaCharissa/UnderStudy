@@ -62,8 +62,8 @@ export function OnboardingView() {
       </div>
 
       <div className="mt-6 flex items-start gap-3">
-        <Mascot mood={step === 3 ? "cheer" : "happy"} size={84} priority className="shrink-0" />
-        <div className="relative mt-2 rounded-2xl border-2 border-line bg-white px-4 py-3 font-semibold">
+        <Mascot mood={step === 3 ? "cheer" : step === 1 ? "think" : "happy"} size={120} priority className="shrink-0 max-sm:h-[84px]! max-sm:w-[84px]!" />
+        <div className="relative mt-4 rounded-2xl border-2 border-line bg-white px-4 py-3 text-lg font-bold before:absolute before:-left-2 before:top-5 before:h-4 before:w-4 before:rotate-45 before:border-b-2 before:border-l-2 before:border-line before:bg-white">
           {step === 0 && (account?.isGuest ? "Hi there! I’m Studdy. What should I call you?" : `Hi! I’m Studdy, your study buddy. Is “${name || "you"}” what I should call you?`)}
           {step === 1 && `Nice to meet you, ${name.trim().split(/\s+/)[0]}! When are your exams? I’ll plan your studying around them.`}
           {step === 2 && "How much do you want to study each day? You can change this later."}

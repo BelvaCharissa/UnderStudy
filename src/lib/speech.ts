@@ -86,3 +86,108 @@ export function useDictation(lang: string, onText: (finalText: string) => void) 
   const stop = useCallback(() => rec.current?.stop(), []);
   return { supported, listening, interim, error, start, stop };
 }
+
+/** Rough English / Indonesian guess so original text is read with a matching voice. */
+export function guessTextLanguage(text: string): "en" | "id" {
+  const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  const id = new Set(["yang", "dan", "di", "ini", "itu", "dengan", "untuk", "dari", "adalah", "pada", "tidak", "akan", "dalam", "atau", "juga"]);
+  const en = new Set(["the", "and", "of", "to", "is", "in", "that", "for", "are", "with", "this", "as", "on", "it", "be"]);
+  let a = 0;
+  let b = 0;
+  for (const w of words.slice(0, 400)) {
+    if (id.has(w)) a++;
+    if (en.has(w)) b++;
+  }
+  return a > b ? "id" : "en";
+}
+
+function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
+  const tag = getLanguage(lang).speech.toLowerCase();
+  const base = tag.slice(0, 2);
+  const voices = window.speechSynthesis.getVoices();
+  const matching = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(base));
+  const score = (v: SpeechSynthesisVoice) =>
+    (v.lang.toLowerCase().replace("_", "-") === tag ? 4 : 0) + (/natural|neural|online/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0);
+  return matching.sort((x, y) => score(y) - score(x))[0];
+}
+
+export const speechSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
+
+/**
+ * Reads a list of short segments one after another, tracking which one is being spoken.
+ * Pausing cancels the current utterance and resuming restarts that segment, which is more reliable
+ * across browsers than speechSynthesis.pause().
+ */
+export function useNarrator(segments: { text: string; lang: string }[], rate: number) {
+  const supported = useSyncExternalStore(noop, speechSupported, () => false);
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const run = useRef(0);
+
+  const speakFrom = useCallback(
+    (i: number) => {
+      if (!speechSupported()) return;
+      const token = ++run.current;
+      window.speechSynthesis.cancel();
+      const step = (k: number) => {
+        if (token !== run.current) return;
+        if (k >= segments.length) {
+          setPlaying(false);
+          setIndex(0);
+          return;
+        }
+        setIndex(k);
+        const seg = segments[k];
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = getLanguage(seg.lang).speech;
+        const v = pickVoice(seg.lang);
+        if (v) u.voice = v;
+        u.rate = rate;
+        u.onend = () => step(k + 1);
+        u.onerror = (e) => {
+          if (e.error !== "interrupted" && e.error !== "canceled") step(k + 1);
+        };
+        window.speechSynthesis.speak(u);
+      };
+      setPlaying(true);
+      step(i);
+    },
+    [segments, rate],
+  );
+
+  const pause = useCallback(() => {
+    run.current++;
+    if (speechSupported()) window.speechSynthesis.cancel();
+    setPlaying(false);
+  }, []);
+
+  // Changing the speed while playing restarts the current sentence at the new speed.
+  const latest = useRef({ playing: false, index: 0 });
+  useEffect(() => {
+    latest.current = { playing, index };
+  });
+  const prevRate = useRef(rate);
+  useEffect(() => {
+    if (prevRate.current === rate) return;
+    prevRate.current = rate;
+    if (latest.current.playing) speakFrom(latest.current.index);
+  }, [rate, speakFrom]);
+
+  // Stop when leaving the page or when the text changes.
+  useEffect(
+    () => () => {
+      run.current++;
+      if (speechSupported()) window.speechSynthesis.cancel();
+    },
+    [segments],
+  );
+
+  return {
+    supported,
+    index,
+    playing,
+    play: () => speakFrom(index),
+    pause,
+    jump: (i: number) => (playing ? speakFrom(Math.max(0, Math.min(segments.length - 1, i))) : setIndex(Math.max(0, Math.min(segments.length - 1, i)))),
+  };
+}

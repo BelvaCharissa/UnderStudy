@@ -13,7 +13,7 @@ const googleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
 const google = googleKey ? createGoogleGenerativeAI({ apiKey: googleKey }) : null;
 
 const GOOGLE_MODELS = (
-  process.env.GEMINI_MODELS ?? "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest"
+  process.env.GEMINI_MODELS ?? "gemini-3.5-flash,gemini-flash-latest,gemini-3.5-flash-lite,gemini-flash-lite-latest"
 )
   .split(",")
   .map((s) => s.trim())
@@ -33,6 +33,14 @@ export class AiUnavailableError extends Error {}
 /** Start a second model if the first has not answered by then (Gemini latency varies a lot). */
 const HEDGE_AFTER_MS = Number(process.env.AI_HEDGE_MS ?? 4_000);
 
+/** Models that hit a quota limit are skipped for a while instead of slowing every request down. */
+const cooling = new Map<string, number>();
+const COOL_MS = 30 * 60_000;
+function isQuotaError(err: unknown) {
+  const m = err instanceof Error ? err.message : String(err);
+  return /quota|per ?day|RESOURCE_EXHAUSTED/i.test(m);
+}
+
 export async function runObject<T>(opts: {
   schema: ZodType<T>;
   system: string;
@@ -42,7 +50,10 @@ export async function runObject<T>(opts: {
   timeoutMs?: number;
   reasoning?: "none" | "low" | "medium" | "high";
 }): Promise<{ data: T; model: string }> {
-  const models = google ? GOOGLE_MODELS : GATEWAY_MODELS;
+  const all = google ? GOOGLE_MODELS : GATEWAY_MODELS;
+  const now = Date.now();
+  const available = all.filter((m) => (cooling.get(m) ?? 0) < now);
+  const models = available.length ? available : all;
   const controller = new AbortController();
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? 40_000);
 
@@ -86,6 +97,7 @@ export async function runObject<T>(opts: {
           running--;
           if (done) return;
           lastError = err;
+          if (isQuotaError(err)) cooling.set(id, Date.now() + COOL_MS);
           console.error(`[ai] ${id} failed:`, err instanceof Error ? err.message.slice(0, 300) : err);
           if (next < models.length) launch();
           else if (running === 0) {

@@ -1,42 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #1f2340;
-  --color-ink-soft: #5b6079;
-  --color-ink-faint: #8a8fa6;
-  --color-cream: #fff7ec;
-  --color-paper: #fffdf8;
-  --color-line: #f0e6d6;
-  --color-line-strong: #e3d5bf;
+  /* Bright, flat, bordered — a playful learning-app look */
+  --color-ink: #3c3c3c;
+  --color-ink-soft: #6f6f6f;
+  --color-ink-faint: #a5a5a5;
+  --color-cream: #ffffff;
+  --color-paper: #f7f7f7;
+  --color-line: #e5e5e5;
+  --color-line-strong: #cecece;
 
-  --color-orange: #ff8a1f;
-  --color-orange-deep: #e06d00;
-  --color-orange-soft: #ffe7cf;
-  --color-sun: #ffc93c;
-  --color-sun-deep: #e6a800;
-  --color-sun-soft: #fff1c7;
-  --color-sky: #36a9f5;
-  --color-sky-deep: #1b86d1;
-  --color-sky-soft: #dcf0fe;
-  --color-leaf: #3cc46c;
-  --color-leaf-deep: #22a052;
-  --color-leaf-soft: #dcf6e5;
-  --color-grape: #8b5cf6;
-  --color-grape-deep: #6d3fe0;
-  --color-grape-soft: #ece4ff;
-  --color-bubblegum: #ff6fb1;
-  --color-bubblegum-soft: #ffe1ef;
-  --color-cherry: #f2545b;
-  --color-cherry-deep: #d63a42;
-  --color-cherry-soft: #ffe2e3;
+  --color-orange: #ff9600;
+  --color-orange-deep: #d97f00;
+  --color-orange-soft: #fff0db;
+  --color-sun: #ffc800;
+  --color-sun-deep: #e0a800;
+  --color-sun-soft: #fff7d1;
+  --color-sky: #1cb0f6;
+  --color-sky-deep: #1899d6;
+  --color-sky-soft: #ddf4ff;
+  --color-leaf: #58cc02;
+  --color-leaf-deep: #58a700;
+  --color-leaf-soft: #d7ffb8;
+  --color-grape: #ce82ff;
+  --color-grape-deep: #a568cc;
+  --color-grape-soft: #f4e5ff;
+  --color-bubblegum: #ff86d0;
+  --color-bubblegum-soft: #ffe5f5;
+  --color-cherry: #ff4b4b;
+  --color-cherry-deep: #ea2b2b;
+  --color-cherry-soft: #ffdfe0;
 
-  --font-display: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-display: var(--font-nunito), ui-rounded, system-ui, sans-serif;
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-readable: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 800;
 
-  --radius-card: 1.5rem;
-  --shadow-soft: 0 2px 0 rgb(31 35 64 / 0.04), 0 10px 30px rgb(31 35 64 / 0.06);
-  --shadow-lift: 0 4px 0 rgb(31 35 64 / 0.06), 0 18px 40px rgb(31 35 64 / 0.1);
+  --radius-card: 1rem;
+  --shadow-soft: 0 0 0 2px var(--color-line);
+  --shadow-lift: 0 0 0 2px var(--color-line), 0 4px 0 2px var(--color-line);
 
   --animate-pop: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   --animate-rise: rise 0.4s ease-out both;
@@ -74,6 +77,12 @@ body {
   background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.font-display {
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 /* Dyslexia-friendly reading mode */
@@ -104,7 +113,7 @@ html[data-reduce-motion="true"] *::after {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-grape);
+  outline: 3px solid var(--color-sky);
   outline-offset: 3px;
   border-radius: 12px;
 }

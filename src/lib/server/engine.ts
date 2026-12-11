@@ -333,3 +333,56 @@ export async function readImages(input: { images: { data: string; mediaType: str
   }
   return { data: out, demo: false, model: usedModel };
 }
+
+/* ---------------------------------------------------------------- listen */
+
+const ExplainSchema = z.object({
+  parts: z
+    .array(
+      z.object({
+        text: z.string().describe("2-4 spoken sentences in the target language"),
+        page: z.number().int().describe("Page the idea comes from"),
+        quote: z.string().describe("Short exact quote from the material supporting this part, in its original language"),
+      }),
+    )
+    .min(3)
+    .max(7),
+});
+
+export interface Explanation {
+  parts: { text: string; citation: Citation }[];
+}
+
+/** A short spoken walkthrough of one topic, for learners who would rather listen than read. */
+export async function explainTopic(input: { topic: { title: string; summary: string }; pages: Page[]; language: string }): Promise<EngineResult<Explanation>> {
+  if (!aiEnabled) {
+    return {
+      data: {
+        parts: input.pages.slice(0, 4).map((p) => ({ text: p.text.split(/(?<=[.!?])\s+/).slice(0, 3).join(" "), citation: { page: p.n, quote: "", verified: false } })),
+      },
+      demo: true,
+    };
+  }
+  const { data, model } = await runObject({
+    schema: ExplainSchema,
+    temperature: 0.4,
+    system:
+      "You are a friendly tutor recording a short audio explanation of a learner's study material. Use ONLY the material given; never add facts from general knowledge.",
+    prompt: `Topic: ${input.topic.title}
+What it covers: ${input.topic.summary}
+
+Write a spoken explanation in ${lang(input.language)} that a student can listen to instead of reading, about 1.5 to 2 minutes long (220-320 words in total).
+- Split it into 3-7 parts that follow the order of the material. Each part is 2-4 natural, conversational sentences meant to be heard, not read: no bullet points, no markdown, no "as shown in the slide", no symbols that sound odd aloud (write formulas out in words).
+- Start with one sentence saying what the topic is about; end with one sentence summing up the key idea.
+- Explain why things are the way they are, using the material's own examples.
+- For each part give the page it comes from and a short quote copied word for word from that page (original language).
+
+MATERIAL:
+${pagesForPrompt(input.pages, 60_000)}`,
+  });
+  return {
+    data: { parts: data.parts.map((p) => ({ text: p.text, citation: citationFrom({ page: p.page, quote: p.quote }, input.pages) })) },
+    demo: false,
+    model,
+  };
+}

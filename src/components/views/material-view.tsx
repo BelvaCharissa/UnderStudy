@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +14,7 @@ import { Loading } from "@/components/shell";
 import { Mascot, type Mood } from "@/components/mascot";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
-import { IconArrowLeft, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconFile, IconLock, IconStar, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { IconArrowLeft, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconFile, IconHeadphones, IconLock, IconStar, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
 
 /** Horizontal offsets that make the path wind left and right. */
 const WAVE = [0, 52, 80, 52, 0, -52, -80, -52];
@@ -143,11 +144,12 @@ export function MaterialView() {
       </div>
 
       <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start" aria-label="About this material">
-        <div className={cx("rounded-3xl p-4", CARD_BG[material.color])}>
+        <div className={cx("relative overflow-hidden rounded-2xl p-4 pb-5", CARD_BG[material.color])}>
+          <Image src="/mascot/feature-path.webp" alt="" width={120} height={120} className="pointer-events-none absolute -right-2 -top-2 h-20 w-auto" />
           <p className="text-xs font-bold uppercase tracking-wider text-ink/70">
             {material.subject ?? kindLabel(material.kind)} · {material.pages.length} {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"}
           </p>
-          <h1 className="mt-1 font-display text-2xl font-bold leading-tight text-ink">{material.title}</h1>
+          <h1 className="relative mt-1 pr-16 font-display text-2xl font-bold leading-tight text-ink">{material.title}</h1>
           <div className="mt-3 flex items-center gap-2">
             <span className="h-3 flex-1 overflow-hidden rounded-full bg-white/50">
               <span className="block h-full rounded-full bg-white" style={{ width: `${(path.completed / Math.max(1, path.total)) * 100}%` }} />
@@ -205,6 +207,12 @@ export function MaterialView() {
                           {t.pageEnd !== t.pageStart ? `–${t.pageEnd}` : ""}
                         </button>
                         {p.score !== null && <span className="text-xs font-bold text-ink-soft">{p.score}/100</span>}
+                        <Link
+                          href={`/listen?id=${material.id}&topic=${t.id}`}
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold text-grape-deep hover:bg-grape-soft"
+                        >
+                          <IconHeadphones size={13} /> Listen
+                        </Link>
                       </div>
                     </div>
                   </div>
@@ -429,9 +437,21 @@ function NodePopover({
         {locked ? (
           <span className={buttonClass("white", "md", "pointer-events-none relative mt-3 w-full opacity-60")}>Locked</span>
         ) : (
-          <Link href={nodeHref(materialId, node)} className={buttonClass("white", "md", "relative mt-3 w-full uppercase")}>
-            {done ? "Practise again" : node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"} +{nodeXp(node)} XP
-          </Link>
+          <div className="relative mt-3 flex gap-2">
+            <Link href={nodeHref(materialId, node)} className={buttonClass("white", "md", "flex-1")}>
+              {done ? "Practise again" : node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"} +{nodeXp(node)} XP
+            </Link>
+            {node.type === "topic" && (
+              <Link
+                href={`/listen?id=${materialId}&topic=${node.topic.id}`}
+                aria-label={`Listen to ${node.topic.title}`}
+                title="Listen instead of reading"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-line bg-white text-grape-deep shadow-[0_4px_0_var(--color-line)] active:translate-y-[3px] active:shadow-none"
+              >
+                <IconHeadphones size={22} />
+              </Link>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAllProgress, useStats } from "@/lib/hooks";
@@ -8,7 +9,7 @@ import { addDays, dayKey, xpByDay } from "@/lib/gamification";
 import { buildIcs, countdownLabel, daysUntil, sortedExams, studiedDays, studyPlan } from "@/lib/plan";
 import type { Exam } from "@/lib/types";
 import { PageHeader } from "../shell";
-import { IconArrowLeft, IconArrowRight, IconBell, IconCalendar, IconDownload, IconFlame, IconPlus, IconTrash } from "../icons";
+import { IconArrowLeft, IconArrowRight, IconDownload, IconFlame, IconPlus, IconTrash } from "../icons";
 import { Button, cx } from "../ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -239,7 +240,7 @@ export function PlanView() {
         <div className="flex min-w-0 flex-col gap-4">
           {exams.length === 0 && (
             <div className="rounded-3xl border-2 border-dashed border-line-strong p-5 text-center">
-              <IconCalendar size={32} className="mx-auto text-ink-faint" />
+              <Image src="/mascot/feature-calendar.webp" alt="" width={140} height={140} className="mx-auto h-28 w-auto" />
               <p className="mt-2 font-bold">No upcoming exams</p>
               <p className="text-sm text-ink-soft">Add an exam to get a countdown, a study plan and reminders.</p>
             </div>
@@ -300,8 +301,8 @@ export function PlanView() {
             );
           })}
 
-          <div className="flex items-start gap-3 rounded-3xl bg-grape-soft p-4 text-sm">
-            <IconBell size={22} className="shrink-0 text-grape-deep" />
+          <div className="flex items-start gap-3 rounded-2xl bg-grape-soft p-4 text-sm">
+            <Image src="/mascot/feature-calendar.webp" alt="" width={72} height={72} className="h-16 w-auto shrink-0" />
             <p>
               <b>Reminders:</b> Understudy reminds you on your home screen when an exam is a week away. Tap <i>Add reminders to my calendar</i> to get alerts on your phone a week and a day before each exam, and 15 minutes before each study session.
             </p>

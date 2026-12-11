@@ -700,7 +700,7 @@ function Summary({
         </div>
       </div>
 
-      <div className={cx("rounded-3xl p-5", levelUp ? "bg-grape text-white" : "border-2 border-line bg-white")}>
+      <div className={cx("rounded-3xl p-5", levelUp ? "bg-grape-deep text-white" : "border-2 border-line bg-white")}>
         <p className="font-display text-lg font-bold">{levelUp ? `Level up! You’re now level ${after.level}` : `Level ${after.level}`}</p>
         <div className={cx("mt-3 h-4 overflow-hidden rounded-full", levelUp ? "bg-white/25" : "bg-ink/10")}>
           <div className={cx("h-full rounded-full transition-all duration-700", levelUp ? "bg-sun" : "bg-grape")} style={{ width: `${Math.round(after.progress * 100)}%` }} />

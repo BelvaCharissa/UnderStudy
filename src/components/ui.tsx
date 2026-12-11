@@ -13,13 +13,13 @@ export { buttonClass, cx };
 export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone; size?: keyof typeof SIZE }
->(function Button({ tone = "orange", size = "md", className = "", ...rest }, ref) {
+>(function Button({ tone = "leaf", size = "md", className = "", ...rest }, ref) {
   return <button ref={ref} className={buttonClass(tone, size, className)} {...rest} />;
 });
 
 export function LinkButton({
   href,
-  tone = "orange",
+  tone = "leaf",
   size = "md",
   className = "",
   children,

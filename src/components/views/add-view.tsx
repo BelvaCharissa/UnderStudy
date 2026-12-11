@@ -8,8 +8,8 @@ import { saveMaterial, uid, useStore } from "@/lib/store";
 import { textToSections } from "@/lib/text";
 import type { CardColor, MaterialKind, Page } from "@/lib/types";
 import { getLanguage } from "@/lib/languages";
-import { PageHeader } from "@/components/shell";
 import { Mascot } from "@/components/mascot";
+import Image from "next/image";
 import { Button, Card, Segmented, cx } from "@/components/ui";
 import { IconAlert, IconCamera, IconCheckCircle, IconFile, IconGlobe, IconPaste, IconShield, IconUpload } from "@/components/icons";
 
@@ -74,7 +74,13 @@ export function AddView() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-10">
-      <PageHeader title="Add your material" subtitle="Notes, slides, a chapter or an article. Understudy only uses what you add here." />
+      <div className="mb-5 flex items-center gap-4 overflow-hidden rounded-2xl bg-sky-soft px-5 py-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-3xl leading-tight">Add your material</h1>
+          <p className="mt-1 text-ink-soft">Notes, slides, a chapter or an article. Understudy only uses what you add here.</p>
+        </div>
+        <Image src="/mascot/feature-upload.webp" alt="" width={150} height={150} className="hidden h-28 w-auto shrink-0 sm:block" />
+      </div>
 
       {!draft ? (
         <>
