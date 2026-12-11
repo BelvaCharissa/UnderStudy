@@ -36,7 +36,7 @@ Built for Edvinci AI Hackathon 2026, problem statement **PS-01: AI for learning*
 1. **Add material:** PDF (text extracted in the browser with pdf.js, up to 50 pages / 20 MB), pasted text, a web page URL (article text extracted with Readability), or photos.
 2. **Visible topics:** the AI splits the material into 3–10 topics with page ranges, shown as a topic map with status for each topic.
 3. **Understanding questions:** five question types that need reasoning, not recall. Questions never ask for definitions to be recited or for trivia.
-4. **Free-text marking:** a score from 0–100 against a rubric drawn from the material; *what you got right*, *what was missing*, and a **quote + page** that is verified on the server against the material text.
+4. **Free-text marking:** the model checks each rubric point (yes / partly / no) and the score is computed from that in code, so marks stay consistent across models. The marker sees the whole material, so a correct point from another section is never called "not in your material". Feedback lists *what you got right*, *what was missing*, and a **quote + page** that is verified on the server against the material text.
 5. **Weak topics:** mastery is a recency-weighted average of the last 5 answers. A topic needs at least 2 answers before it can be called Weak (2 low scores) or Strong. The weak list updates live during practice.
 6. **"This isn't covered in your material"**: the tutor answers only from the material. Any answer it claims is covered must come with a quote that is found in the material, or it is turned into "not covered".
 7. **Language choice:** English, Bahasa Indonesia, Hindi, Spanish, French, Portuguese, Arabic, Chinese, Japanese, Malay.

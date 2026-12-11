@@ -242,11 +242,8 @@ function Session({ material, mode, topicParam }: { material: Material; mode: Mod
       };
     } else {
       try {
-        const pages = (() => {
-          const t = topicOf(current.topicId);
-          const ps = material.pages.filter((p) => p.n >= t.pageStart && p.n <= t.pageEnd && p.text.trim());
-          return ps.length ? ps : material.pages.slice(0, 3);
-        })();
+        // The whole material, so a correct point from another section is never called "not in your material".
+        const pages = material.pages.filter((p) => p.text.trim());
         const r = await api.grade({
           question: { prompt: current.prompt, type: current.type, referenceAnswer: current.referenceAnswer, rubric: current.rubric },
           answer: text,
@@ -591,7 +588,7 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
           {list}
         </Card>
       </aside>
-      <div className="lg:hidden">
+      <div className="order-first lg:hidden">
         <button
           onClick={() => setOpen(!open)}
           aria-expanded={open}

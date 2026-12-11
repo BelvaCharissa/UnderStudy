@@ -137,18 +137,35 @@ ${pagesForPrompt(input.pages, 40_000)}`,
 /* ------------------------------------------------------------------- grade */
 
 const GradeSchema = z.object({
+  rubricCheck: z
+    .array(z.object({ point: z.number().int().describe("Rubric point number, starting at 1"), met: z.enum(["yes", "partly", "no"]) }))
+    .describe("One entry per rubric point: does the answer show understanding of it?"),
   score: z.number().int().min(0).max(100),
   right: z.array(z.string()).describe("What the learner got right, short points"),
   missing: z.array(z.string()).describe("What was missing or wrong according to the material, short points"),
   notCovered: z
     .array(z.string())
-    .describe("Claims in the answer that the material does not discuss. These are not penalised."),
+    .describe("Claims in the answer that appear nowhere in the material. These are not penalised."),
   explanation: z.string().describe("One or two sentences of feedback that say what the material says"),
   citation: z.object({
     page: z.number().int(),
     quote: z.string().describe("A verbatim sentence from the material that supports the most important missing point (or the main point if nothing is missing)"),
   }),
 });
+
+/** Score from the per-point check, so marks stay consistent whichever model answered. */
+function scoreFromRubric(check: { point: number; met: "yes" | "partly" | "no" }[], points: number): number | null {
+  if (!points) return null;
+  const byPoint = new Map(check.map((c) => [c.point, c.met]));
+  if (byPoint.size < points) return null;
+  let sum = 0;
+  for (let i = 1; i <= points; i++) {
+    const m = byPoint.get(i);
+    if (!m) return null;
+    sum += m === "yes" ? 1 : m === "partly" ? 0.5 : 0;
+  }
+  return Math.round((sum / points) * 100);
+}
 
 export async function gradeAnswer(input: {
   question: { prompt: string; type: QuestionType; referenceAnswer: string; rubric: string[] };
@@ -177,19 +194,21 @@ LEARNER'S ANSWER:
 """${trimmed.slice(0, 4000)}"""
 
 How to mark:
-- Score 0-100 from how many rubric points the answer shows real understanding of. Wording does not matter; meaning does.
+- First fill rubricCheck: for EACH rubric point say yes (clearly shown), partly (hinted or incomplete) or no. Be strict: a point the answer does not state is "no". Wording does not matter; meaning does.
+- Then give score 0-100 consistent with rubricCheck.
 - An answer that only repeats the question, is off-topic, or says "I don't know" scores 0-10.
 - An answer that contradicts the material loses the points it contradicts; say what the material says instead.
-- Claims the material does not discuss go in notCovered and are not penalised.
+- notCovered is ONLY for claims that appear nowhere in the MATERIAL below (search all of it first). They are not penalised.
+- A correct claim that the material does mention but that does not answer this question is neither right nor notCovered; just ignore it.
 - Write right, missing, notCovered and explanation in ${lang(input.language)}. Keep each point under 20 words.
 - The citation quote must be copied word for word from the material, in its original language.
 
 MATERIAL:
-${pagesForPrompt(input.pages, 40_000)}`,
+${pagesForPrompt(input.pages, 100_000)}`,
   });
   return {
     data: {
-      score: Math.max(0, Math.min(100, Math.round(data.score))),
+      score: scoreFromRubric(data.rubricCheck, input.question.rubric.length) ?? Math.max(0, Math.min(100, Math.round(data.score))),
       right: data.right,
       missing: data.missing,
       notCovered: data.notCovered,
