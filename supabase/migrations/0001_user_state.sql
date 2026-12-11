@@ -11,16 +11,16 @@ alter table public.user_state enable row level security;
 
 drop policy if exists "Learners read their own state" on public.user_state;
 create policy "Learners read their own state" on public.user_state
-  for select using ((select auth.uid()) = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 
 drop policy if exists "Learners insert their own state" on public.user_state;
 create policy "Learners insert their own state" on public.user_state
-  for insert with check ((select auth.uid()) = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Learners update their own state" on public.user_state;
 create policy "Learners update their own state" on public.user_state
-  for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Learners delete their own state" on public.user_state;
 create policy "Learners delete their own state" on public.user_state
-  for delete using ((select auth.uid()) = user_id);
+  for delete to authenticated using ((select auth.uid()) = user_id);
