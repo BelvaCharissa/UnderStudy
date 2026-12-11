@@ -1,0 +1,192 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { api, ApiError } from "@/lib/api";
+import { useMaterial } from "@/lib/hooks";
+import { useStore } from "@/lib/store";
+import type { TutorReply } from "@/lib/types";
+import { useDictation, speak } from "@/lib/speech";
+import { Loading } from "@/components/shell";
+import { Mascot } from "@/components/mascot";
+import { QuoteCard } from "@/components/source";
+import { Button, LinkButton, cx } from "@/components/ui";
+import { IconAlert, IconArrowLeft, IconArrowRight, IconMic, IconSpeaker } from "@/components/icons";
+
+type Msg = { role: "user"; text: string } | { role: "tutor"; reply: TutorReply } | { role: "error"; text: string };
+
+export function AskView() {
+  const id = useSearchParams().get("id");
+  const ready = useStore((s) => s.ready);
+  const language = useStore((s) => s.settings.language);
+  const readAloud = useStore((s) => s.settings.readAloud);
+  const material = useMaterial(id);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const dict = useDictation(language, (t) => setText((v) => (v ? v + " " : "") + t));
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs, busy]);
+
+  if (!ready) return <Loading />;
+  if (!material)
+    return (
+      <div className="px-4 py-20 text-center">
+        <LinkButton href="/">Back to library</LinkButton>
+      </div>
+    );
+
+  async function send(q: string) {
+    const question = q.trim();
+    if (!question || busy || !material) return;
+    setText("");
+    const history = msgs.flatMap((m): { role: "user" | "tutor"; text: string }[] =>
+      m.role === "user" ? [{ role: "user" as const, text: m.text }] : m.role === "tutor" ? [{ role: "tutor" as const, text: m.reply.answer }] : [],
+    );
+    setMsgs((m) => [...m, { role: "user", text: question }]);
+    setBusy(true);
+    try {
+      const r = await api.ask({ question, pages: material.pages, topics: material.topics.map((t) => t.title), language, history });
+      setMsgs((m) => [...m, { role: "tutor", reply: r.data }]);
+      if (readAloud) speak(r.data.answer, language);
+    } catch (e) {
+      setMsgs((m) => [...m, { role: "error", text: e instanceof ApiError ? e.message : "Something went wrong." }]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const suggestions = material.topics.slice(0, 3).map((t) => `Can you explain ${t.title.toLowerCase()}?`);
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col px-4 py-6 sm:px-6 lg:min-h-dvh lg:py-10">
+      <Link href={`/material?id=${material.id}`} className="mb-4 inline-flex items-center gap-1 font-bold text-ink-soft hover:text-ink">
+        <IconArrowLeft size={18} /> {material.title}
+      </Link>
+      <h1 className="font-display text-3xl font-bold">Ask about your material</h1>
+      <p className="mt-1 text-ink-soft">Answers come only from “{material.title}”. If it isn’t in there, the tutor will say so.</p>
+
+      <div className="mt-6 flex-1 space-y-4" aria-live="polite">
+        {msgs.length === 0 && (
+          <div className="flex flex-col items-center gap-4 rounded-[var(--radius-card)] bg-white p-8 text-center shadow-[var(--shadow-soft)]">
+            <Mascot mood="wave" size={96} />
+            <p className="font-display text-xl font-bold">What would you like to understand?</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {suggestions.map((s) => (
+                <button key={s} onClick={() => send(s)} className="rounded-full bg-sky-soft px-4 py-2 text-sm font-bold hover:bg-sky/30">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {msgs.map((m, i) =>
+          m.role === "user" ? (
+            <div key={i} className="flex justify-end">
+              <p className="max-w-[85%] rounded-3xl rounded-br-lg bg-orange px-5 py-3 font-semibold">{m.text}</p>
+            </div>
+          ) : m.role === "error" ? (
+            <div key={i} role="alert" className="flex items-start gap-2 rounded-2xl bg-cherry-soft p-4 font-semibold">
+              <IconAlert className="shrink-0 text-cherry-deep" /> {m.text}
+            </div>
+          ) : m.reply.covered ? (
+            <div key={i} className="max-w-[95%] space-y-3 rounded-3xl rounded-bl-lg bg-white p-5 shadow-[var(--shadow-soft)] animate-rise">
+              <div className="flex items-start gap-3">
+                <Mascot mood="happy" size={40} className="shrink-0" />
+                <p className="prose-read flex-1 whitespace-pre-wrap leading-relaxed">{m.reply.answer}</p>
+                <button onClick={() => speak(m.reply.answer, language)} aria-label="Read answer aloud" className="rounded-full p-2 text-ink-soft hover:bg-ink/5">
+                  <IconSpeaker size={20} />
+                </button>
+              </div>
+              {m.reply.citations.map((c, j) => (
+                <QuoteCard key={j} citation={c} material={material} label="Source" />
+              ))}
+            </div>
+          ) : (
+            <div key={i} className="max-w-[95%] rounded-3xl rounded-bl-lg bg-grape-soft p-5 animate-rise">
+              <div className="flex items-start gap-3">
+                <Mascot mood="hmm" size={48} className="shrink-0" />
+                <div>
+                  <p className="font-display text-lg font-bold">Not in your material</p>
+                  <p className="prose-read mt-1 leading-relaxed">{m.reply.answer}</p>
+                  <p className="mt-2 text-sm text-ink-soft">The tutor only answers from what you added, so it won’t guess.</p>
+                  {m.reply.nearbyTopics.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {m.reply.nearbyTopics.map((t) => {
+                        const topic = material.topics.find((x) => x.title === t);
+                        return topic ? (
+                          <Link
+                            key={t}
+                            href={`/practice?id=${material.id}&mode=topic&topic=${topic.id}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-bold"
+                          >
+                            Closest topic: {t} <IconArrowRight size={15} />
+                          </Link>
+                        ) : (
+                          <span key={t} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold">
+                            Closest topic: {t}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ),
+        )}
+        {busy && (
+          <div className="flex items-center gap-3" role="status">
+            <Mascot mood="think" size={44} className="animate-bob" />
+            <span className="font-bold text-ink-soft">Looking through your material…</span>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+
+      <form
+        className="sticky bottom-24 mt-6 flex items-end gap-2 rounded-3xl bg-white p-2 shadow-[var(--shadow-lift)] lg:bottom-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(text);
+        }}
+      >
+        <label className="sr-only" htmlFor="ask-input">
+          Your question
+        </label>
+        <textarea
+          id="ask-input"
+          rows={1}
+          value={dict.listening && dict.interim ? `${text} ${dict.interim}` : text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              send(text);
+            }
+          }}
+          placeholder="Ask a question about your material"
+          className="max-h-40 min-h-12 flex-1 resize-none bg-transparent px-3 py-3 outline-none"
+        />
+        {dict.supported && (
+          <button
+            type="button"
+            onClick={dict.listening ? dict.stop : dict.start}
+            aria-label={dict.listening ? "Stop dictation" : "Speak your question"}
+            aria-pressed={dict.listening}
+            className={cx("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl", dict.listening ? "bg-cherry animate-pulse" : "bg-ink/5 hover:bg-ink/10")}
+          >
+            <IconMic />
+          </button>
+        )}
+        <Button type="submit" disabled={busy || !text.trim()} className="shrink-0">
+          Ask
+        </Button>
+      </form>
+    </div>
+  );
+}
