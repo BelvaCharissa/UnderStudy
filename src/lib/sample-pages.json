@@ -1,0 +1,118 @@
+[
+ {
+  "n": 1,
+  "text": "SAMPLE LECTURE · WEEKS 3–5 \nIntroduction to Machine Learning \nConcepts, evaluation, overfitting, and classic models \nSample course material written for the Ceritain demo. Not an official university document. \n1"
+ },
+ {
+  "n": 2,
+  "text": "Agenda \nChapter 1 — What machine learning is and its main types \nChapter 2 — The ML workflow and how we evaluate models \nChapter 3 — Overfitting, underfitting, bias and variance \nChapter 4 — Two classic models: k-Nearest Neighbors and decision trees \nSummary and self-study exercises \n2"
+ },
+ {
+  "n": 3,
+  "text": "CHAPTER 1 \nWhat is Machine Learning? \n3"
+ },
+ {
+  "n": 4,
+  "text": "CHAPTER 1 · DEFINITION \nA working definition \n“A computer program is said to learn from experience E with respect to some task T and\nperformance measure P , if its performance at T, as measured by P, improves with experience E.” —\nTom Mitchell, 1997 \nTask T: classify emails as spam or not spam \nExperience E: thousands of emails already labelled by users \nPerformance P: the share of new emails classified correctly \n4"
+ },
+ {
+  "n": 5,
+  "text": "CHAPTER 1 · DEFINITION \nTraditional programming vs machine learning \nTraditional programming \nData \nRules \nComputer Answers \nMachine learning \nData \nAnswers \nComputer Rules (model) \n5"
+ },
+ {
+  "n": 6,
+  "text": "CHAPTER 1 · TYPES \nThree main types of machine learning \nSupervised learning \nLearns from examples that\ncome with the correct\nanswer (a label). \nExample: predicting house\nprices from past sales. \nUnsupervised learning \nFinds structure in data that\nhas no labels. \nExample: grouping customers\nwith similar shopping habits. \nReinforcement learning \nAn agent learns by trial and\nerror, guided by rewards and\npenalties. \nExample: a program learning\nto play chess. \n6"
+ },
+ {
+  "n": 7,
+  "text": "CHAPTER 1 · TYPES \nSupervised learning: classification vs regression \nClassification \nPredicts a category . \n• Spam or not spam \n• Tumour benign or malignant \n• Which digit (0–9) is in an image \nRegression \nPredicts a number . \n• House price \n• Tomorrow's temperature \n• Monthly sales of a shop \nRule of thumb: if the answer is a label, it is classification; if the answer is a quantity, it is\nregression. \n7"
+ },
+ {
+  "n": 8,
+  "text": "CHAPTER 1 · TYPES \nUnsupervised learning: clustering \nClustering groups data points so that points in the same group are similar to each other. \nk-means is a common algorithm: choose k, place k centres, assign each point to its nearest\ncentre, move each centre to the mean of its points, repeat. \nTypical uses: customer segmentation, grouping news articles by topic, finding unusual\ntransactions. \nThere is no “correct answer” to compare against, so results must be interpreted by people. \n8"
+ },
+ {
+  "n": 9,
+  "text": "CHAPTER 1 · VOCABULARY \nFeatures, labels, and examples \nSize (m²) Bedrooms Distance to city (km) Price (million IDR) \n45 2 12 650 \n70 3 8 1,100 \n120 4 15 1,450 \nFeatures (inputs): size, bedrooms, distance to city \nLabel (target): price \nEach row is one example ; the whole table is the dataset \n9"
+ },
+ {
+  "n": 10,
+  "text": "CHAPTER 2 \nWorkflow and Evaluation \n10"
+ },
+ {
+  "n": 11,
+  "text": "CHAPTER 2 · WORKFLOW \nThe machine learning workflow \nCollect \ndata \nClean & \nprepare \nSplit \ndata \nTrain \nmodel \nEvaluate \nmodel Deploy \nnot good enough? tune and retrain \nMost of the time in real projects is spent on the first two steps: collecting and cleaning data. \n11"
+ },
+ {
+  "n": 12,
+  "text": "CHAPTER 2 · WORKFLOW \nSplitting the data \nTraining set (about 70%) — used to fit the model's parameters. \nValidation set (about 15%) — used to compare models and tune settings such as learning\nrate or tree depth. \nTest set (about 15%) — used once, at the end, to estimate performance on unseen data. \nNever tune the model on the test set: the score would become too optimistic. \n12"
+ },
+ {
+  "n": 13,
+  "text": "CHAPTER 2 · A FIRST MODEL \nLinear regression \nLinear regression fits a straight line to predict a number: \nŷ = w·x + b \nw is the weight (slope) and b is the bias (intercept). We choose w and b to minimise the mean\nsquared error : \nMSE = (1/n) Σ (yᵢ − ŷᵢ)² \nSquaring makes large errors count much more than small ones. \n13"
+ },
+ {
+  "n": 14,
+  "text": "CHAPTER 2 · A FIRST MODEL \nGradient descent \nStart with random values of w and b. \nCompute how the error changes if w and b change slightly (the gradient). \nMove w and b a small step in the direction that reduces the error. \nThe size of each step is the learning rate . \nLearning rate too large: the error jumps around and may never settle. Too small: training is very\nslow. \n14"
+ },
+ {
+  "n": 15,
+  "text": "CHAPTER 2 · EVALUATION \nThe confusion matrix \nPredicted\npositive \nPredicted\nnegative \nActually\npositive \nTrue positive\n(TP) \nFalse\nnegative (FN) \nActually\nnegative \nFalse positive\n(FP) \nTrue negative\n(TN) \nFP : an alarm that should not have rung (a\nnormal email marked as spam). \nFN : a case we missed (a sick patient\npredicted as healthy). \n15"
+ },
+ {
+  "n": 16,
+  "text": "CHAPTER 2 · EVALUATION \nAccuracy, precision, recall, F1 \nAccuracy = (TP + TN) / total \nPrecision = TP / (TP + FP) \nRecall = TP / (TP + FN) \nF1 = 2 · P · R / (P + R) \nPrecision: of everything we flagged, how much was right? \nRecall: of everything we should have flagged, how much did we catch? \nF1 balances the two in one number. \n16"
+ },
+ {
+  "n": 17,
+  "text": "CHAPTER 2 · EVALUATION \nWhen accuracy lies: imbalanced data \nSuppose only 5 out of 100 transactions are fraud. \nA model that always answers “not fraud” is 95% accurate — yet it catches zero fraud. \nIts recall for fraud is 0 / 5 = 0% . \nFor imbalanced problems, report precision, recall and F1, not accuracy alone. \n17"
+ },
+ {
+  "n": 18,
+  "text": "CHAPTER 3 \nOverfitting and Generalisation \n18"
+ },
+ {
+  "n": 19,
+  "text": "CHAPTER 3 · FITTING \nUnderfitting Good fit Overfitting \n19"
+ },
+ {
+  "n": 20,
+  "text": "CHAPTER 3 · FITTING \nUnderfitting vs overfitting \nUnderfitting \nThe model is too simple to capture the\npattern. \nTraining error: high \nValidation error: high \nOverfitting \nThe model memorises the training data,\nincluding its noise. \nTraining error: very low \nValidation error: high \nGoal: generalisation — good performance on data the model has never seen. \n20"
+ },
+ {
+  "n": 21,
+  "text": "CHAPTER 3 · BIAS AND VARIANCE \nThe bias–variance trade-off \nBias : error from wrong or overly simple assumptions. High bias leads to underfitting. \nVariance : error from being too sensitive to the particular training data. High variance leads to\noverfitting. \nMaking a model more complex usually lowers bias but raises variance. \nThe best model sits in between: complex enough to learn the pattern, simple enough to ignore\nthe noise. \n21"
+ },
+ {
+  "n": 22,
+  "text": "CHAPTER 3 · DIAGNOSIS \nReading loss curves \nTraining epochs \nLoss \nTraining loss \nValidation loss \nDashed line: best point \nto stop training \nAfter the dashed line the validation loss rises while the training loss keeps falling: the model has\nstarted to overfit. 22"
+ },
+ {
+  "n": 23,
+  "text": "CHAPTER 3 · REMEDIES \nHow to reduce overfitting \nMore training data — makes it harder to memorise noise. \nSimpler model — fewer features, shallower trees, fewer layers. \nRegularisation — L1 (lasso) and L2 (ridge) add a penalty for large weights. \nEarly stopping — stop training when validation loss starts rising. \nDropout (neural networks) — randomly switch off neurons during training. \n23"
+ },
+ {
+  "n": 24,
+  "text": "CHAPTER 3 · REMEDIES \nk-fold cross-validation \nRound 1 \nRound 2 \nRound 3 \nRound 4 \nRound 5 \nvalidation \ntraining \nSplit the data into k parts (here k = 5). Train k times, each time validating on a different part, then\naverage the k scores. This gives a more reliable estimate than a single split. \n24"
+ },
+ {
+  "n": 25,
+  "text": "CHAPTER 4 \nTwo Classic Models \n25"
+ },
+ {
+  "n": 26,
+  "text": "CHAPTER 4 · k-NN \nk-Nearest Neighbors (k-NN) \nTo classify a new point, find the k training points closest to it and take a majority vote. \nDistance is usually Euclidean distance, so features should be on similar scales (normalise them\nfirst). \nSmall k (e.g. k = 1): very flexible, sensitive to noise → risk of overfitting. \nLarge k : smoother decisions, may miss local patterns → risk of underfitting. \nk-NN does no real training; all the work happens at prediction time, which can be slow on\nlarge datasets. \n26"
+ },
+ {
+  "n": 27,
+  "text": "CHAPTER 4 · DECISION TREES \nDecision trees \nIncome > 10 million \nIDR/month? \nno yes \nHas a guarantor? Approve \nno yes \nReject Approve \nEach node asks a yes/no question about\none feature. \nSplits are chosen to make the groups as\n“pure” as possible (Gini impurity or\nentropy). \nEasy to explain to non-experts. \nDeep trees overfit easily; limit the depth or\nprune the tree. \n27"
+ },
+ {
+  "n": 28,
+  "text": "SUMMARY \nKey takeaways \nMachine learning learns rules from data instead of having rules written by hand. \nSupervised learning predicts labels (classification) or numbers (regression); unsupervised\nlearning finds structure. \nSplit data into training, validation and test sets; use the test set only once. \nOn imbalanced data, accuracy can mislead — use precision, recall and F1. \nOverfitting = low training error, high validation error. Fix it with more data, simpler models,\nregularisation or early stopping. \n28"
+ },
+ {
+  "n": 29,
+  "text": "EXERCISES \nSelf-study exercises \n1. Is predicting a student's exam score classification or regression? Why? \n2. A model has 99% training accuracy and 70% validation accuracy. What is happening, and name\ntwo fixes. \n3. A disease test finds 40 of 50 sick patients and raises 10 false alarms. Compute precision and\nrecall. \n4. Why should features be normalised before using k-NN? \n5. Explain in your own words why the test set must not be used for tuning. \n29"
+ }
+]

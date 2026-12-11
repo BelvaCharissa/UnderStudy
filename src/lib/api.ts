@@ -1,0 +1,58 @@
+"use client";
+
+import type { AiEnvelope, Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply } from "./types";
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("You seem to be offline. Check your connection and try again.", 0);
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(json.error ?? "Something went wrong. Please try again.", res.status);
+  return json as T;
+}
+
+export const api = {
+  topics: (b: { pages: Page[]; language: string; hint?: string }) =>
+    post<AiEnvelope<{ title: string; topics: Omit<Topic, "id">[] }>>("/api/topics", b),
+  questions: (b: {
+    topic: { title: string; summary: string };
+    pages: Page[];
+    language: string;
+    difficulty: Difficulty;
+    count: number;
+    types: QuestionType[];
+    avoid: string[];
+  }) =>
+    post<
+      AiEnvelope<{ type: QuestionType; prompt: string; referenceAnswer: string; rubric: string[]; citation: Citation }[]>
+    >("/api/questions", b),
+  grade: (b: {
+    question: { prompt: string; type: QuestionType; referenceAnswer: string; rubric: string[] };
+    answer: string;
+    pages: Page[];
+    language: string;
+  }) => post<AiEnvelope<Grade>>("/api/grade", b),
+  ask: (b: {
+    question: string;
+    pages: Page[];
+    topics: string[];
+    language: string;
+    history: { role: "user" | "tutor"; text: string }[];
+  }) => post<AiEnvelope<TutorReply>>("/api/ask", b),
+  translate: (b: { texts: string[]; language: string }) => post<AiEnvelope<string[]>>("/api/translate", b),
+  fetchUrl: (b: { url: string }) => post<{ title: string; pages: Page[] }>("/api/fetch-url", b),
+  ocr: (b: { images: { data: string; mediaType: string }[] }) => post<AiEnvelope<string[]>>("/api/ocr", b),
+};
