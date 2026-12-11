@@ -1,0 +1,120 @@
+export type MaterialKind = "pdf" | "text" | "web" | "photo" | "sample";
+
+export interface Page {
+  /** 1-based page (PDF) or section (text/web) number */
+  n: number;
+  text: string;
+}
+
+export interface Topic {
+  id: string;
+  title: string;
+  summary: string;
+  pageStart: number;
+  pageEnd: number;
+}
+
+export interface Material {
+  id: string;
+  title: string;
+  kind: MaterialKind;
+  source?: string;
+  pages: Page[];
+  topics: Topic[];
+  createdAt: number;
+  color: CardColor;
+}
+
+export type CardColor = "orange" | "sky" | "leaf" | "grape" | "bubblegum" | "sun";
+
+export const QUESTION_TYPES = ["why", "what_if", "explain", "spot_mistake", "apply"] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
+  why: "Why",
+  what_if: "What would happen if",
+  explain: "Explain in your own words",
+  spot_mistake: "Spot the mistake",
+  apply: "Apply it",
+};
+
+export type Difficulty = "easy" | "medium" | "hard";
+
+export interface Citation {
+  page: number;
+  quote: string;
+  /** true when the quote was found verbatim (or nearly) in the material */
+  verified: boolean;
+}
+
+export interface Question {
+  id: string;
+  materialId: string;
+  topicId: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  language: string;
+  prompt: string;
+  referenceAnswer: string;
+  rubric: string[];
+  citation: Citation;
+}
+
+export interface Grade {
+  score: number;
+  right: string[];
+  missing: string[];
+  notCovered: string[];
+  explanation: string;
+  citation: Citation;
+}
+
+export interface AnswerRecord {
+  id: string;
+  materialId: string;
+  topicId: string;
+  questionId: string;
+  question: string;
+  type: QuestionType;
+  answer: string;
+  grade: Grade;
+  at: number;
+}
+
+export type TopicStatus = "new" | "weak" | "learning" | "strong";
+
+export interface TopicProgress {
+  topicId: string;
+  materialId: string;
+  score: number | null;
+  status: TopicStatus;
+  attempts: number;
+  everWeak: boolean;
+  /** spaced repetition */
+  intervalDays: number | null;
+  dueAt: number | null;
+  lastAt: number | null;
+}
+
+export interface TutorReply {
+  covered: boolean;
+  answer: string;
+  citations: Citation[];
+  nearbyTopics: string[];
+}
+
+export interface Settings {
+  language: string;
+  dyslexia: boolean;
+  textScale: 1 | 1.15 | 1.3;
+  reduceMotion: boolean;
+  readAloud: boolean;
+  onboarded: boolean;
+}
+
+/** Shape returned by every AI route */
+export interface AiEnvelope<T> {
+  data: T;
+  demo: boolean;
+  model?: string;
+}

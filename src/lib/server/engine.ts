@@ -1,0 +1,316 @@
+import { z } from "zod";
+import { runObject, aiEnabled } from "./ai";
+import * as mock from "./mock";
+import { getLanguage, NOT_COVERED } from "../languages";
+import { bm25, chunkPages, pagesForPrompt, totalChars, verifyQuote } from "../text";
+import type { Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply } from "../types";
+import { QUESTION_TYPE_LABEL } from "../types";
+
+export interface EngineResult<T> {
+  data: T;
+  demo: boolean;
+  model?: string;
+}
+
+const lang = (code: string) => getLanguage(code).name;
+
+function citationFrom(raw: { page: number; quote: string } | undefined, pages: Page[]): Citation {
+  if (!raw || !raw.quote) {
+    const p = pages[0];
+    return { page: p?.n ?? 1, quote: "", verified: false };
+  }
+  const found = verifyQuote(raw.quote, pages, raw.page);
+  if (found) return found;
+  return { page: raw.page, quote: raw.quote, verified: false };
+}
+
+/* ------------------------------------------------------------------ topics */
+
+const TopicsSchema = z.object({
+  title: z.string().describe("A short title for the whole material, max 60 characters"),
+  topics: z
+    .array(
+      z.object({
+        title: z.string().describe("Topic title, max 50 characters"),
+        summary: z.string().describe("Two plain sentences describing what this part of the material covers"),
+        pageStart: z.number().int(),
+        pageEnd: z.number().int(),
+      }),
+    )
+    .min(1)
+    .max(12),
+});
+
+export async function makeTopics(input: {
+  pages: Page[];
+  language: string;
+  hint?: string;
+}): Promise<EngineResult<{ title: string; topics: Omit<Topic, "id">[] }>> {
+  if (!aiEnabled) return { data: mock.topics(input.pages), demo: true };
+  const first = input.pages[0]?.n ?? 1;
+  const last = input.pages.at(-1)?.n ?? 1;
+  const { data, model } = await runObject({
+    schema: TopicsSchema,
+    system:
+      "You organise a learner's own study material into study topics. Use only the material provided. Never add topics that the material does not cover.",
+    prompt: `Split this study material into between 3 and 10 topics a learner can practise separately (fewer for short material).
+Rules:
+- Topics follow the order of the material and together cover all of its substantive pages (skip title, agenda and blank pages).
+- Each topic has a page range from the page markers. Ranges must not overlap. Valid pages: ${first} to ${last}.
+- Write titles and summaries in ${lang(input.language)}.
+${input.hint ? `- The learner called this material: "${input.hint}".` : ""}
+
+MATERIAL:
+${pagesForPrompt(input.pages)}`,
+  });
+  const clamp = (n: number) => Math.min(last, Math.max(first, Math.round(n)));
+  const topics = data.topics
+    .map((t) => ({ ...t, pageStart: clamp(t.pageStart), pageEnd: clamp(Math.max(t.pageStart, t.pageEnd)) }))
+    .sort((a, b) => a.pageStart - b.pageStart);
+  return { data: { title: data.title, topics }, demo: false, model };
+}
+
+/* --------------------------------------------------------------- questions */
+
+const QuestionsSchema = z.object({
+  questions: z
+    .array(
+      z.object({
+        type: z.enum(["why", "what_if", "explain", "spot_mistake", "apply"]),
+        prompt: z.string().describe("The question shown to the learner"),
+        referenceAnswer: z.string().describe("A model answer built only from the material"),
+        rubric: z.array(z.string()).min(2).max(4).describe("Key points a full answer must contain"),
+        citation: z.object({
+          page: z.number().int(),
+          quote: z.string().describe("A verbatim sentence copied exactly from the material, in its original language"),
+        }),
+      }),
+    )
+    .min(1),
+});
+
+export async function makeQuestions(input: {
+  topic: Pick<Topic, "title" | "summary">;
+  pages: Page[];
+  language: string;
+  difficulty: Difficulty;
+  count: number;
+  types: QuestionType[];
+  avoid: string[];
+}): Promise<EngineResult<{ type: QuestionType; prompt: string; referenceAnswer: string; rubric: string[]; citation: Citation }[]>> {
+  if (!aiEnabled) return { data: mock.questions(input), demo: true };
+  const typeList = input.types.map((t) => `${t} ("${QUESTION_TYPE_LABEL[t]}")`).join(", ");
+  const { data, model } = await runObject({
+    schema: QuestionsSchema,
+    temperature: 0.7,
+    system:
+      "You are a tutor who writes practice questions that test real understanding of the learner's own material. Every question must be answerable from the material alone. You never use outside knowledge.",
+    prompt: `Write ${input.count} questions about the topic "${input.topic.title}".
+Question types to use, spread across the set: ${typeList}.
+- why: ask why something is true or done, as the material explains it.
+- what_if: ask what would happen if a condition changed, where the material lets you reason it out.
+- explain: ask the learner to explain a concept in their own words.
+- spot_mistake: give a short statement that subtly contradicts the material (put it in quotes) and ask what is wrong and how to fix it.
+- apply: give a small new example and ask the learner to apply an idea from the material.
+Difficulty: ${input.difficulty} (easy = one idea; medium = connect two ideas; hard = reasoning across several ideas).
+Do not ask for definitions to be recited, page numbers, or trivia.
+Write the prompt, referenceAnswer and rubric in ${lang(input.language)}.
+The citation quote must be copied word for word from the material below, in the material's own language, at most 40 words, and must support the answer.
+${input.avoid.length ? `Do not repeat these earlier questions:\n- ${input.avoid.slice(-12).join("\n- ")}` : ""}
+
+MATERIAL (topic pages):
+${pagesForPrompt(input.pages, 40_000)}`,
+  });
+  return {
+    data: data.questions.slice(0, input.count).map((q) => ({
+      type: q.type,
+      prompt: q.prompt,
+      referenceAnswer: q.referenceAnswer,
+      rubric: q.rubric,
+      citation: citationFrom(q.citation, input.pages),
+    })),
+    demo: false,
+    model,
+  };
+}
+
+/* ------------------------------------------------------------------- grade */
+
+const GradeSchema = z.object({
+  score: z.number().int().min(0).max(100),
+  right: z.array(z.string()).describe("What the learner got right, short points"),
+  missing: z.array(z.string()).describe("What was missing or wrong according to the material, short points"),
+  notCovered: z
+    .array(z.string())
+    .describe("Claims in the answer that the material does not discuss. These are not penalised."),
+  explanation: z.string().describe("One or two sentences of feedback that say what the material says"),
+  citation: z.object({
+    page: z.number().int(),
+    quote: z.string().describe("A verbatim sentence from the material that supports the most important missing point (or the main point if nothing is missing)"),
+  }),
+});
+
+export async function gradeAnswer(input: {
+  question: { prompt: string; type: QuestionType; referenceAnswer: string; rubric: string[] };
+  answer: string;
+  pages: Page[];
+  language: string;
+}): Promise<EngineResult<Grade>> {
+  const trimmed = input.answer.trim();
+  if (!aiEnabled || trimmed.length === 0) {
+    const g = mock.grade(input);
+    return { data: g, demo: !aiEnabled };
+  }
+  const { data, model } = await runObject({
+    schema: GradeSchema,
+    temperature: 0.1,
+    system:
+      "You mark a learner's typed answer using ONLY the learner's study material. You are fair, specific and kind. You never mark something wrong using facts that are not in the material: if the learner says something the material does not discuss, list it under notCovered and do not reduce the score for it.",
+    prompt: `QUESTION (${QUESTION_TYPE_LABEL[input.question.type]}): ${input.question.prompt}
+
+REFERENCE ANSWER (from the material): ${input.question.referenceAnswer}
+
+RUBRIC (key points):
+${input.question.rubric.map((r, i) => `${i + 1}. ${r}`).join("\n")}
+
+LEARNER'S ANSWER:
+"""${trimmed.slice(0, 4000)}"""
+
+How to mark:
+- Score 0-100 from how many rubric points the answer shows real understanding of. Wording does not matter; meaning does.
+- An answer that only repeats the question, is off-topic, or says "I don't know" scores 0-10.
+- An answer that contradicts the material loses the points it contradicts; say what the material says instead.
+- Claims the material does not discuss go in notCovered and are not penalised.
+- Write right, missing, notCovered and explanation in ${lang(input.language)}. Keep each point under 20 words.
+- The citation quote must be copied word for word from the material, in its original language.
+
+MATERIAL:
+${pagesForPrompt(input.pages, 40_000)}`,
+  });
+  return {
+    data: {
+      score: Math.max(0, Math.min(100, Math.round(data.score))),
+      right: data.right,
+      missing: data.missing,
+      notCovered: data.notCovered,
+      explanation: data.explanation,
+      citation: citationFrom(data.citation, input.pages),
+    },
+    demo: false,
+    model,
+  };
+}
+
+/* --------------------------------------------------------------------- ask */
+
+const AskSchema = z.object({
+  covered: z.boolean().describe("true only if the material directly answers the question"),
+  answer: z.string(),
+  citations: z.array(z.object({ page: z.number().int(), quote: z.string() })).max(3),
+  nearbyTopics: z.array(z.string()).max(2).describe("Up to two topic titles from the list that are closest to the question"),
+});
+
+export async function askTutor(input: {
+  question: string;
+  pages: Page[];
+  topics: string[];
+  language: string;
+  history: { role: "user" | "tutor"; text: string }[];
+}): Promise<EngineResult<TutorReply>> {
+  const notCovered = NOT_COVERED[input.language] ?? NOT_COVERED.en;
+  if (!aiEnabled) return { data: mock.ask(input, notCovered), demo: true };
+
+  // Long-context grounding for typical study material; lexical retrieval when the material is large.
+  let context: string;
+  if (totalChars(input.pages) <= 100_000) {
+    context = pagesForPrompt(input.pages);
+  } else {
+    const hits = bm25(input.question, chunkPages(input.pages), 14);
+    context = hits.map((h) => `[[page ${h.chunk.page}]]\n${h.chunk.text}`).join("\n\n");
+  }
+
+  const { data, model } = await runObject({
+    schema: AskSchema,
+    temperature: 0.2,
+    system:
+      "You are a tutor who answers ONLY from the learner's study material. If the material does not directly answer the question, you must say so and must not answer from general knowledge.",
+    prompt: `Learner's question: "${input.question}"
+${input.history.length ? `Recent conversation:\n${input.history.slice(-4).map((m) => `${m.role}: ${m.text}`).join("\n")}\n` : ""}
+Topics in the material: ${input.topics.join("; ")}
+
+Rules:
+- If the material answers the question: covered = true, answer in ${lang(input.language)} in at most 120 words, and give 1-3 citations whose quotes are copied word for word from the material in its original language.
+- If it does not: covered = false, answer exactly "${notCovered}" followed by one short sentence (in ${lang(input.language)}) naming what the material does cover that is closest, citations empty.
+- Never invent facts. Never use general knowledge to fill gaps.
+
+MATERIAL:
+${context}`,
+  });
+
+  if (!data.covered) {
+    return {
+      data: { covered: false, answer: data.answer.startsWith(notCovered) ? data.answer : `${notCovered} ${data.answer}`.trim(), citations: [], nearbyTopics: data.nearbyTopics },
+      demo: false,
+      model,
+    };
+  }
+  const citations = data.citations.map((c) => citationFrom(c, input.pages));
+  // Guardrail: a "covered" answer with no verifiable source is treated as not covered.
+  if (!citations.some((c) => c.verified)) {
+    return {
+      data: { covered: false, answer: notCovered, citations: [], nearbyTopics: data.nearbyTopics },
+      demo: false,
+      model,
+    };
+  }
+  return { data: { covered: true, answer: data.answer, citations, nearbyTopics: [] }, demo: false, model };
+}
+
+/* --------------------------------------------------------------- translate */
+
+const TranslateSchema = z.object({ items: z.array(z.string()) });
+
+export async function translate(input: { texts: string[]; language: string }): Promise<EngineResult<string[]>> {
+  if (!aiEnabled || input.texts.length === 0) return { data: input.texts, demo: !aiEnabled };
+  const { data, model } = await runObject({
+    schema: TranslateSchema,
+    temperature: 0,
+    system: "You translate study-app text faithfully. Keep quoted statements, formulas and technical terms accurate.",
+    prompt: `Translate each item into ${lang(input.language)}. Return the same number of items in the same order.\n\n${JSON.stringify(input.texts)}`,
+  });
+  const items = data.items.length === input.texts.length ? data.items : input.texts;
+  return { data: items, demo: false, model };
+}
+
+/* -------------------------------------------------------------------- ocr */
+
+const OcrSchema = z.object({ pages: z.array(z.string()) });
+
+export async function readImages(input: { images: { data: string; mediaType: string }[] }): Promise<EngineResult<string[]>> {
+  if (!aiEnabled) return { data: input.images.map(() => mock.OCR_PLACEHOLDER), demo: true };
+  const out: string[] = [];
+  let usedModel: string | undefined;
+  for (const img of input.images.slice(0, 10)) {
+    const { data, model } = await runObject({
+      schema: OcrSchema,
+      temperature: 0,
+      timeoutMs: 60_000,
+      system: "You transcribe study material from images: printed pages, slides, scans and handwritten notes.",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Transcribe all readable text in this image exactly, in its original language, keeping headings and list structure as plain text. Describe any diagram in one sentence in square brackets. Return one item in pages.",
+            },
+            { type: "image", image: img.data, mediaType: img.mediaType },
+          ],
+        },
+      ],
+    });
+    usedModel = model;
+    out.push(data.pages.join("\n\n"));
+  }
+  return { data: out, demo: false, model: usedModel };
+}
