@@ -5,7 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useMaterial, useProgress } from "@/lib/hooks";
-import { addAnswer, getState, rememberQuestions, uid, useStore } from "@/lib/store";
+import { addAnswer, addSession, getState, rememberQuestions, uid, useStore } from "@/lib/store";
+import { levelInfo, SESSION_BONUS, totalXp, xpForAnswer } from "@/lib/gamification";
+import { LESSONS_PER_TOPIC, lessonsDone, QUESTIONS_PER_LESSON } from "@/lib/path";
+import type { SessionRecord } from "@/lib/types";
 import { computeProgress, difficultyFor, isDue, STATUS_LABEL } from "@/lib/mastery";
 import { QUESTION_TYPES, QUESTION_TYPE_LABEL, type Grade, type Material, type Question, type TopicProgress, type TopicStatus } from "@/lib/types";
 import { speak, stopSpeaking, useDictation } from "@/lib/speech";
@@ -27,7 +30,7 @@ import {
   IconTarget,
 } from "@/components/icons";
 
-type Mode = "all" | "weak" | "topic" | "due";
+type Mode = "all" | "weak" | "topic" | "due" | "lesson" | "review" | "final";
 type Phase = "loading" | "answer" | "grading" | "feedback" | "done" | "error" | "empty";
 
 interface Result {
@@ -46,9 +49,22 @@ interface Change {
 
 const PRIORITY: Record<TopicStatus, number> = { weak: 0, new: 1, learning: 2, strong: 3 };
 
-function planSlots(material: Material, progress: TopicProgress[], mode: Mode, topicId: string | null): string[] {
+function planSlots(material: Material, progress: TopicProgress[], mode: Mode, topicId: string | null, topicList: string[]): string[] {
   const byId = new Map(progress.map((p) => [p.topicId, p]));
-  if (mode === "topic" && topicId) return [topicId, topicId, topicId, topicId];
+  const known = new Set(material.topics.map((t) => t.id));
+  if ((mode === "topic" || mode === "lesson") && topicId && known.has(topicId)) return Array(QUESTIONS_PER_LESSON).fill(topicId);
+  if (mode === "review") {
+    const ts = topicList.filter((t) => known.has(t));
+    // weakest first, then round-robin so every topic of the unit gets a question
+    ts.sort((a, b) => PRIORITY[byId.get(a)?.status ?? "new"] - PRIORITY[byId.get(b)?.status ?? "new"]);
+    return [...ts, ...ts].slice(0, 6);
+  }
+  if (mode === "final") {
+    return [...material.topics]
+      .sort((a, b) => PRIORITY[byId.get(a.id)?.status ?? "new"] - PRIORITY[byId.get(b.id)?.status ?? "new"])
+      .map((t) => t.id)
+      .slice(0, 8);
+  }
   let topics: string[];
   if (mode === "weak") topics = progress.filter((p) => p.status === "weak").map((p) => p.topicId).slice(0, 3);
   else if (mode === "due") topics = progress.filter((p) => isDue(p)).map((p) => p.topicId).slice(0, 3);
@@ -66,6 +82,7 @@ export function PracticeView() {
   const id = params.get("id");
   const mode = (params.get("mode") as Mode) || "all";
   const topicParam = params.get("topic");
+  const topicList = useMemo(() => (params.get("topics") ?? "").split(",").filter(Boolean), [params]);
   const ready = useStore((s) => s.ready);
   const material = useMaterial(id);
   if (!ready) return <Loading label="Getting your questions ready" />;
@@ -74,17 +91,24 @@ export function PracticeView() {
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
         <Mascot mood="hmm" size={110} />
         <p className="font-display text-2xl font-bold">We can’t find that material</p>
-        <LinkButton href="/">Back to library</LinkButton>
+        <LinkButton href="/home">Back home</LinkButton>
       </div>
     );
-  return <Session key={`${material.id}-${mode}-${topicParam}-${params.get("r")}`} material={material} mode={mode} topicParam={topicParam} />;
+  return <Session key={`${material.id}-${mode}-${topicParam}-${params.get("r")}`} material={material} mode={mode} topicParam={topicParam} topicList={topicList} />;
 }
 
-function Session({ material, mode, topicParam }: { material: Material; mode: Mode; topicParam: string | null }) {
+function Session({ material, mode, topicParam, topicList }: { material: Material; mode: Mode; topicParam: string | null; topicList: string[] }) {
   const language = useStore((s) => s.settings.language);
   const readAloud = useStore((s) => s.settings.readAloud);
   const progress = useProgress(material);
-  const [slots] = useState(() => planSlots(material, progress, mode, topicParam));
+  const [slots] = useState(() => planSlots(material, progress, mode, topicParam, topicList));
+  const [startXp] = useState(() => {
+    const st = getState();
+    return totalXp(st.answers, st.sessions);
+  });
+  const [lessonNumber] = useState(() =>
+    (mode === "lesson" || mode === "topic") && topicParam ? Math.min(lessonsDone(material.id, topicParam, getState().sessions) + 1, LESSONS_PER_TOPIC) : 0,
+  );
   const [questions, setQuestions] = useState<(Question | undefined)[]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>(slots.length ? "loading" : "empty");
@@ -272,7 +296,13 @@ function Session({ material, mode, topicParam }: { material: Material; mode: Mod
     const after = computeProgress(material.id, [current.topicId], getState().answers)[0];
     if (after.status !== before.status) {
       const c: Change = { topicId: current.topicId, title: topicOf(current.topicId).title, from: before.status, to: after.status };
-      setChanges((cs) => [...cs.filter((x) => x.topicId !== c.topicId || x.from !== c.from), c]);
+      setChanges((cs) => {
+        // One line per topic: where it started this session and where it is now.
+        const prev = cs.find((x) => x.topicId === c.topicId);
+        const merged = { ...c, from: prev ? prev.from : c.from };
+        const rest = cs.filter((x) => x.topicId !== c.topicId);
+        return merged.from === merged.to ? rest : [...rest, merged];
+      });
       setLastChange(c);
     } else setLastChange(null);
     setResults((rs) => [...rs, { question: current, answer: text, grade, skipped }]);
@@ -286,6 +316,20 @@ function Session({ material, mode, topicParam }: { material: Material; mode: Mod
     setAnswer("");
     setLastChange(null);
     if (index + 1 >= slots.length) {
+      const answered = results.length;
+      const avg = answered ? Math.round(results.reduce((a, r) => a + r.grade.score, 0) / answered) : 0;
+      const kind: SessionRecord["kind"] =
+        mode === "review" ? "review" : mode === "final" ? "final" : mode === "weak" ? "weak" : mode === "due" ? "due" : "lesson";
+      addSession({
+        id: uid("s_"),
+        materialId: material.id,
+        topicIds: [...new Set(slots)],
+        kind,
+        answers: answered,
+        averageScore: avg,
+        xp: results.reduce((a, r) => a + xpForAnswer(r.grade.score), 0) + SESSION_BONUS,
+        at: Date.now(),
+      });
       setPhase("done");
       return;
     }
@@ -305,7 +349,7 @@ function Session({ material, mode, topicParam }: { material: Material; mode: Mod
       </Frame>
     );
 
-  if (phase === "done") return <Summary material={material} results={results} changes={changes} />;
+  if (phase === "done") return <Summary material={material} results={results} changes={changes} startXp={startXp} mode={mode} lessonNumber={lessonNumber} />;
 
   const last = results[results.length - 1];
   const showFeedback = phase === "feedback" && last && last.question.id === current?.id;
@@ -606,33 +650,69 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
   );
 }
 
-function Summary({ material, results, changes }: { material: Material; results: Result[]; changes: Change[] }) {
+function Summary({
+  material,
+  results,
+  changes,
+  startXp,
+  mode,
+  lessonNumber,
+}: {
+  material: Material;
+  results: Result[];
+  changes: Change[];
+  startXp: number;
+  mode: Mode;
+  lessonNumber: number;
+}) {
   const progress = useProgress(material);
+  const answers = useStore((s) => s.answers);
+  const sessions = useStore((s) => s.sessions);
   const [stamp] = useState(() => Date.now());
   const avg = results.length ? Math.round(results.reduce((a, r) => a + r.grade.score, 0) / results.length) : 0;
   const weak = progress.filter((p) => p.status === "weak");
   const mood = avg >= 80 ? "cheer" : avg >= 50 ? "happy" : "hmm";
+  const earned = results.reduce((a, r) => a + xpForAnswer(r.grade.score), 0) + SESSION_BONUS;
+  const nowXp = totalXp(answers, sessions);
+  const before = levelInfo(startXp);
+  const after = levelInfo(nowXp);
+  const levelUp = after.level > before.level;
   const byTopic = useMemo(() => {
     const m = new Map<string, number[]>();
     for (const r of results) m.set(r.question.topicId, [...(m.get(r.question.topicId) ?? []), r.grade.score]);
     return m;
   }, [results]);
+  const heading =
+    mode === "final" ? "Final check complete!" : mode === "review" ? "Unit review complete!" : lessonNumber ? `Lesson ${lessonNumber} complete!` : "Session complete!";
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Card className="flex flex-col items-center gap-3 p-8 text-center animate-pop">
-        <Mascot mood={mood} size={140} />
-        <h1 className="font-display text-3xl font-bold">
-          {avg >= 80 ? "You really understand this!" : avg >= 50 ? "Solid progress" : "Good effort — now we know what to work on"}
-        </h1>
+    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 px-4 py-8 sm:px-6 md:grid-cols-2">
+      <div className="flex flex-col items-center gap-3 rounded-[2rem] bg-white p-6 text-center shadow-[var(--shadow-soft)] animate-pop md:col-span-2">
+        <Mascot mood={mood} size={130} priority />
+        <h1 className="font-display text-3xl font-bold text-orange-deep">{heading}</h1>
         <p className="text-ink-soft">
-          {results.length} questions · average score <b className="text-ink">{avg}</b>/100
+          {avg >= 80 ? "You really understand this." : avg >= 50 ? "Solid progress." : "Good effort — now we know what to work on."}
         </p>
-      </Card>
+        <div className="mt-1 grid w-full max-w-md grid-cols-3 gap-2">
+          <SummaryStat label="XP earned" value={`+${earned}`} tone="border-sun bg-sun-soft" />
+          <SummaryStat label="Average" value={`${avg}`} tone="border-leaf bg-leaf-soft" />
+          <SummaryStat label="Questions" value={`${results.length}`} tone="border-sky bg-sky-soft" />
+        </div>
+      </div>
 
-      {changes.length > 0 && (
-        <Card className="mt-4">
-          <p className="mb-2 font-display text-lg font-bold">What changed</p>
+      <div className={cx("rounded-3xl p-5", levelUp ? "bg-grape text-white" : "border-2 border-line bg-white")}>
+        <p className="font-display text-lg font-bold">{levelUp ? `Level up! You’re now level ${after.level}` : `Level ${after.level}`}</p>
+        <div className={cx("mt-3 h-4 overflow-hidden rounded-full", levelUp ? "bg-white/25" : "bg-ink/10")}>
+          <div className={cx("h-full rounded-full transition-all duration-700", levelUp ? "bg-sun" : "bg-grape")} style={{ width: `${Math.round(after.progress * 100)}%` }} />
+        </div>
+        <p className={cx("mt-1.5 text-sm", levelUp ? "text-white/85" : "text-ink-soft")}>
+          {after.xpIntoLevel}/{after.xpForNext} XP · {after.xpForNext - after.xpIntoLevel} to level {after.level + 1}
+        </p>
+      </div>
+
+      <div className="rounded-3xl border-2 border-line bg-white p-5">
+        <p className="mb-2 font-display text-lg font-bold">{changes.length ? "What changed" : "This session"}</p>
+        {changes.length > 0 ? (
           <ul className="space-y-2">
             {changes.map((c) => (
               <li key={c.topicId + c.to} className="flex flex-wrap items-center gap-2">
@@ -641,35 +721,41 @@ function Summary({ material, results, changes }: { material: Material; results: 
               </li>
             ))}
           </ul>
-        </Card>
-      )}
+        ) : (
+          <ul className="divide-y divide-line">
+            {[...byTopic.entries()].map(([tid, scores]) => (
+              <li key={tid} className="flex items-center justify-between gap-3 py-1.5">
+                <span className="truncate font-semibold">{material.topics.find((t) => t.id === tid)?.title}</span>
+                <span className="shrink-0 text-sm font-bold text-ink-soft">{scores.join(" · ")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-      <Card className="mt-4">
-        <p className="mb-2 font-display text-lg font-bold">This session</p>
-        <ul className="divide-y divide-line">
-          {[...byTopic.entries()].map(([tid, scores]) => (
-            <li key={tid} className="flex items-center justify-between gap-3 py-2">
-              <span className="font-semibold">{material.topics.find((t) => t.id === tid)?.title}</span>
-              <span className="text-sm font-bold text-ink-soft">{scores.join(" · ")}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-2">
+        <LinkButton href={`/material?id=${material.id}`} size="lg">
+          Continue the path <IconArrowRight size={20} />
+        </LinkButton>
         {weak.length > 0 ? (
           <LinkButton href={`/practice?id=${material.id}&mode=weak&r=${stamp}`} tone="cherry" size="lg">
-            <IconTarget size={22} /> Practise my weak topics
+            <IconTarget size={22} /> Practise weak topics
           </LinkButton>
         ) : (
-          <LinkButton href={`/practice?id=${material.id}&mode=all&r=${stamp}`} size="lg">
-            Keep practising
+          <LinkButton href="/home" tone="white" size="lg">
+            Back home
           </LinkButton>
         )}
-        <LinkButton href={`/material?id=${material.id}`} tone="white" size="lg">
-          Back to topics
-        </LinkButton>
       </div>
+    </div>
+  );
+}
+
+function SummaryStat({ label, value, tone }: { label: string; value: string; tone: string }) {
+  return (
+    <div className={cx("rounded-2xl border-2 px-2 py-2.5", tone)}>
+      <p className="text-[0.7rem] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
+      <p className="font-display text-2xl font-bold">{value}</p>
     </div>
   );
 }

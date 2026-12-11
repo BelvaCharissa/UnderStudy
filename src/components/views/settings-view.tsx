@@ -2,25 +2,73 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteEverything, deleteMaterial, updateSettings, useStore } from "@/lib/store";
+import { deleteEverything, deleteMaterial, updateProfile, updateSettings, useStore } from "@/lib/store";
 import { speak } from "@/lib/speech";
-import { LanguagePicker, Loading, PageHeader } from "@/components/shell";
+import { LanguagePicker, Loading, PageHeader, signOut } from "@/components/shell";
 import { Button, Card, Segmented, Switch } from "@/components/ui";
-import { IconShield, IconSpeaker, IconTrash } from "@/components/icons";
+import { IconLogout, IconShield, IconSpeaker, IconTrash, IconUser } from "@/components/icons";
 
 export function SettingsView() {
   const router = useRouter();
   const ready = useStore((s) => s.ready);
   const s = useStore((st) => st.settings);
   const materials = useStore((st) => st.materials);
+  const profile = useStore((st) => st.profile);
+  const account = useStore((st) => st.account);
+  const synced = useStore((st) => st.synced);
+  const [name, setName] = useState(profile.name);
   const [confirm, setConfirm] = useState(false);
   if (!ready) return <Loading />;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6 lg:py-10">
-      <PageHeader title="Settings" subtitle="Make Understudy comfortable to read and use." />
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-7">
+      <PageHeader title="Settings" subtitle="Your profile, daily goal, language and reading preferences." />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <div className="flex flex-col gap-5">
+      <Card>
+        <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-bold">
+          <IconUser className="text-grape" /> Profile
+        </h2>
+        <label className="flex flex-col gap-1.5">
+          <span className="font-bold">Name</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => name.trim() && updateProfile({ name: name.trim() })}
+            maxLength={60}
+            className="h-12 rounded-2xl border-2 border-line bg-white px-4 outline-none focus:border-grape"
+          />
+        </label>
+        <p className="mb-2 mt-4 font-bold">Daily goal</p>
+        <Segmented
+          label="Daily goal"
+          value={String(profile.goalXp)}
+          onChange={(v) => updateProfile({ goalXp: Number(v) as 20 | 50 | 100 })}
+          options={[
+            { value: "20", label: "Casual · 20 XP" },
+            { value: "50", label: "Regular · 50" },
+            { value: "100", label: "Serious · 100" },
+          ]}
+        />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-bold">{account?.isGuest ? "Guest account" : account?.email || "Local mode"}</p>
+            <p className="text-xs text-ink-soft">{synced ? "Progress is saved to your account." : "Progress is saved in this browser."}</p>
+          </div>
+          <Button
+            tone="white"
+            size="sm"
+            onClick={async () => {
+              await signOut();
+              router.replace("/");
+            }}
+          >
+            <IconLogout size={17} /> Log out
+          </Button>
+        </div>
+      </Card>
 
-      <Card className="mb-5">
+      <Card>
         <h2 className="mb-1 font-display text-xl font-bold">Language</h2>
         <p className="mb-3 text-sm text-ink-soft">
           Questions, feedback and tutor answers use this language. Quotes from your material stay in their original
@@ -29,7 +77,9 @@ export function SettingsView() {
         <LanguagePicker />
       </Card>
 
-      <Card className="mb-5">
+      </div>
+      <div className="flex flex-col gap-5">
+      <Card>
         <h2 className="mb-1 font-display text-xl font-bold">Reading and accessibility</h2>
         <div className="divide-y divide-line">
           <Switch
@@ -67,13 +117,17 @@ export function SettingsView() {
         </p>
       </Card>
 
-      <Card className="mb-5">
+      </div>
+      </div>
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <Card>
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl font-bold">
           <IconShield className="text-leaf-deep" /> Your data
         </h2>
         <p className="mb-4 text-sm text-ink-soft">
-          There is no account. Your materials, answers and progress are saved only in this browser. When the AI makes
-          questions or marks an answer, the relevant pages are sent for that request and are not stored on the server.
+          Your materials, answers and progress are saved to your account so they follow you to any device, and only
+          you can read them. When the AI makes questions or marks an answer, the relevant pages are sent for that
+          request only.
         </p>
         {materials.length > 0 && (
           <ul className="mb-4 divide-y divide-line rounded-2xl bg-cream">
@@ -93,7 +147,7 @@ export function SettingsView() {
         )}
         {confirm ? (
           <div className="rounded-2xl bg-cherry-soft p-4">
-            <p className="mb-3 font-bold">Delete all materials, answers and settings from this browser? This can’t be undone.</p>
+            <p className="mb-3 font-bold">Delete all your materials, answers and progress from your account? This can’t be undone.</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 tone="cherry"
@@ -101,7 +155,7 @@ export function SettingsView() {
                 onClick={async () => {
                   await deleteEverything();
                   setConfirm(false);
-                  router.push("/");
+                  router.push("/onboarding");
                 }}
               >
                 <IconTrash size={17} /> Delete everything
@@ -127,6 +181,7 @@ export function SettingsView() {
           <li>Text PDFs are read in your browser. Photos and scanned pages are read by Gemini.</li>
         </ul>
       </Card>
+      </div>
     </div>
   );
 }

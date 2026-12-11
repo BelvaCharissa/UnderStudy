@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useStore } from "./store";
 import { computeProgress, isDue } from "./mastery";
 import type { Material, TopicProgress } from "./types";
+import { badges, dailyQuests, dayKey, levelInfo, streak, totalXp, xpByDay } from "./gamification";
 
 export function useMaterial(id: string | null): Material | undefined {
   return useStore((s) => (id ? s.materials.find((m) => m.id === id) : undefined));
@@ -40,4 +41,33 @@ export function useDue() {
         .map((p) => ({ material, progress: p, topic: material.topics.find((t) => t.id === p.topicId)! })),
     );
   }, [all, now]);
+}
+
+export function useStats() {
+  const answers = useStore((s) => s.answers);
+  const sessions = useStore((s) => s.sessions);
+  const goalXp = useStore((s) => s.profile.goalXp);
+  const all = useAllProgress();
+  const [today] = useState(() => dayKey(Date.now()));
+  return useMemo(() => {
+    const xp = totalXp(answers, sessions);
+    const lvl = levelInfo(xp);
+    const st = streak(answers, today);
+    const todayXp = xpByDay(answers, sessions).get(today) ?? 0;
+    const progress = all.flatMap((a) => a.progress);
+    const strongTopics = progress.filter((p) => p.status === "strong").length;
+    const recoveredTopics = progress.filter((p) => p.everWeak && p.status === "strong").length;
+    const studiedMaterials = new Set(answers.map((a) => a.materialId)).size;
+    return {
+      xp,
+      ...lvl,
+      streakDays: st.days,
+      activeToday: st.activeToday,
+      todayXp,
+      goalXp,
+      quests: dailyQuests(answers, sessions, goalXp, today),
+      badges: badges({ answers, xp, streakDays: st.days, strongTopics, recoveredTopics, materials: studiedMaterials }),
+      today,
+    };
+  }, [answers, sessions, goalXp, all, today]);
 }

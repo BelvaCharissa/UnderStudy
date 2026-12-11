@@ -23,6 +23,7 @@ export interface Material {
   topics: Topic[];
   createdAt: number;
   color: CardColor;
+  subject?: string;
 }
 
 export type CardColor = "orange" | "sky" | "leaf" | "grape" | "bubblegum" | "sun";
@@ -109,7 +110,38 @@ export interface Settings {
   textScale: 1 | 1.15 | 1.3;
   reduceMotion: boolean;
   readAloud: boolean;
+  sound: boolean;
+}
+
+export interface Exam {
+  id: string;
+  title: string;
+  /** YYYY-MM-DD, local date */
+  date: string;
+  materialId?: string;
+}
+
+export interface Profile {
+  name: string;
+  /** XP target per day */
+  goalXp: 20 | 50 | 100;
+  exams: Exam[];
   onboarded: boolean;
+  createdAt: number;
+  lastMaterialId?: string;
+}
+
+/** A finished practice session (one lesson on the path). */
+export interface SessionRecord {
+  id: string;
+  materialId: string;
+  /** topic ids practised; one id for a topic lesson, several for a unit review */
+  topicIds: string[];
+  kind: "lesson" | "review" | "weak" | "due" | "final";
+  answers: number;
+  averageScore: number;
+  xp: number;
+  at: number;
 }
 
 /** Shape returned by every AI route */

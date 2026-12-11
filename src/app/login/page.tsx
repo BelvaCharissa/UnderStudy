@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading } from "@/components/shell";
-import { ProgressView } from "@/components/views/progress-view";
+import { LoginView } from "@/components/views/login-view";
 
-export const metadata: Metadata = { title: "Progress" };
+export const metadata: Metadata = { title: "Log in" };
 
 export default function Page() {
   return (
     <Suspense fallback={<Loading />}>
-      <ProgressView />
+      <LoginView />
     </Suspense>
   );
 }

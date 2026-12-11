@@ -1,5 +1,7 @@
 import { z, type ZodType } from "zod";
 import { AiUnavailableError } from "./ai";
+import { currentUser } from "../supabase/server";
+import { supabaseConfigured } from "../supabase/env";
 
 /** An error whose message is safe to show to the learner. */
 export class UserError extends Error {}
@@ -7,12 +9,13 @@ export class UserError extends Error {}
 const hits = new Map<string, { n: number; reset: number }>();
 
 /** Best-effort per-IP rate limit so the free AI quota survives judging. */
-function limited(req: Request, max = 60, windowMs = 60_000): boolean {
+export function limited(req: Request, max = 60, windowMs = 60_000, bucket = "ai"): boolean {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
-  const cur = hits.get(ip);
+  const id = `${bucket}:${ip}`;
+  const cur = hits.get(id);
   if (!cur || cur.reset < now) {
-    hits.set(ip, { n: 1, reset: now + windowMs });
+    hits.set(id, { n: 1, reset: now + windowMs });
     return false;
   }
   cur.n++;
@@ -22,6 +25,10 @@ function limited(req: Request, max = 60, windowMs = 60_000): boolean {
 export async function handle<I, O>(req: Request, schema: ZodType<I>, run: (input: I) => Promise<O>) {
   if (limited(req)) {
     return Response.json({ error: "Too many requests. Please wait a minute and try again." }, { status: 429 });
+  }
+  // AI routes are for signed-in learners only, so the shared model quota can't be drained anonymously.
+  if (supabaseConfigured && !(await currentUser())) {
+    return Response.json({ error: "Please log in again." }, { status: 401 });
   }
   let body: unknown;
   try {

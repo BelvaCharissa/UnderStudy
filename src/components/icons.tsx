@@ -210,3 +210,66 @@ export const IconEye = (p: P) => (
     <circle cx="12" cy="12" r="3" />
   </Svg>
 );
+
+export const IconFlame = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.4-5.4 3.6-8.3.4 1.6 1.3 2.6 2.4 3.2.2-2.6 1.3-4.9 3.4-6.7-.2 2.9.9 4.8 2.2 6.6 1.1 1.5 1.4 3 1.4 4.7 0 3.9-2.7 6.7-6.5 6.7z" />
+    <path d="M12 21c-1.7 0-2.9-1.2-2.9-2.9 0-1.6 1.2-2.6 1.9-4 .7 1.2 1.5 1.6 2.3 1.9.6.8.6 1.5.6 2.1 0 1.7-.9 2.9-1.9 2.9z" />
+  </Svg>
+);
+export const IconBolt = (p: P) => (
+  <Svg {...p}>
+    <path d="M13.5 3 5.5 13.5h6l-1 7.5 8-10.5h-6z" />
+  </Svg>
+);
+export const IconLock = (p: P) => (
+  <Svg {...p}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2.5" />
+  </Svg>
+);
+export const IconTrophy = (p: P) => (
+  <Svg {...p}>
+    <path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z" />
+    <path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13.5v3.5M8.5 20.5h7M9.5 17h5v3.5h-5z" />
+  </Svg>
+);
+export const IconChest = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 10h16v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" />
+    <path d="M4 10V8.5A4.5 4.5 0 0 1 8.5 4h7A4.5 4.5 0 0 1 20 8.5V10M10.5 10v3.5h3V10" />
+  </Svg>
+);
+export const IconCrown = (p: P) => (
+  <Svg {...p}>
+    <path d="m4 8 4 4 4-6.5 4 6.5 4-4-1.5 10h-13z" />
+  </Svg>
+);
+export const IconLogout = (p: P) => (
+  <Svg {...p}>
+    <path d="M14 4.5h4A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5h-4M10 16l-4-4 4-4M6 12h9.5" />
+  </Svg>
+);
+export const IconUser = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8.5" r="4" />
+    <path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6" />
+  </Svg>
+);
+export const IconBell = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
+export const IconDownload = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 4.5v11M7.5 11 12 15.5 16.5 11" />
+    <path d="M4.5 16v2.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V16" />
+  </Svg>
+);
+export const IconMap = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 5 3.5 7v12.5L9 17.5l6 2 5.5-2V5L15 7z" />
+    <path d="M9 5v12.5M15 7v12.5" />
+  </Svg>
+);

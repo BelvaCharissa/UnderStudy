@@ -36,7 +36,7 @@ export function AskView() {
   if (!material)
     return (
       <div className="px-4 py-20 text-center">
-        <LinkButton href="/">Back to library</LinkButton>
+        <LinkButton href="/home">Back home</LinkButton>
       </div>
     );
 
