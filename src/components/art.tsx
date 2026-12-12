@@ -19,7 +19,8 @@ export type ArtName =
   | "wand"
   | "flame"
   | "bolt"
-  | "medal";
+  | "medal"
+  | "phone";
 
 /** Small illustrated icon from the same family as Studdy. Decorative: pair it with a text label. */
 export function Art({ name, size = 36, className }: { name: ArtName; size?: number; className?: string }) {
