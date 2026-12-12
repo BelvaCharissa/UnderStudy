@@ -157,6 +157,19 @@ Russia began to mobilise to support Serbia. Germany declared war on Russia on 1 
   },
 ];
 
+/** Wikipedia articles offered on the home shelf. Their topics are made by the AI when a learner adds one. */
+export const SUGGESTED: { title: string; subject: string; color: CardColor }[] = [
+  { title: "Photoelectric effect", subject: "Physics", color: "bubblegum" },
+  { title: "Solar System", subject: "Astronomy", color: "grape" },
+  { title: "Chemical bond", subject: "Chemistry", color: "orange" },
+  { title: "Human digestive system", subject: "Biology", color: "sun" },
+  { title: "French Revolution", subject: "History", color: "sky" },
+  { title: "Plate tectonics", subject: "Geography", color: "leaf" },
+  { title: "Operating system", subject: "Computer science", color: "bubblegum" },
+  { title: "Inflation", subject: "Economics", color: "sky" },
+  { title: "Memory", subject: "Psychology", color: "grape" },
+];
+
 export function starterMaterial(id: string): Material | null {
   const s = STARTERS.find((x) => x.id === id);
   if (!s) return null;

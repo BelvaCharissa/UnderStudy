@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAllProgress, useDue, useStats } from "@/lib/hooks";
-import { useStore } from "@/lib/store";
+import { saveMaterials, useStore } from "@/lib/store";
+import { api } from "@/lib/api";
+import { articleUrl, COLORS, createMaterial } from "@/lib/library";
+import { STARTERS, starterMaterial, SUGGESTED } from "@/lib/sample";
 import { buildPath, nodeHref } from "@/lib/path";
 import { countdownLabel, daysUntil, sortedExams } from "@/lib/plan";
 import { greeting } from "@/lib/gamification";
-import { IconArrowRight, IconBolt, IconCalendar, IconCheck, IconFlame, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget } from "../icons";
+import { IconArrowRight, IconCalendar, IconCheck, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget } from "../icons";
 import { Mascot } from "../mascot";
-import { Book } from "../book";
+import { Art, type ArtName } from "../art";
+import { Book, BookButton } from "../book";
 import { buttonClass, cx, SectionTitle, StatusChip } from "../ui";
 
 export function HomeView() {
@@ -18,7 +22,10 @@ export function HomeView() {
   const all = useAllProgress();
   const due = useDue();
   const stats = useStats();
+  const language = useStore((s) => s.settings.language);
   const [now] = useState(() => new Date());
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const paths = useMemo(
     () => all.map(({ material, progress }) => ({ material, progress, path: buildPath(material, progress, sessions) })),
@@ -31,6 +38,24 @@ export function HomeView() {
     progress.filter((p) => p.status === "weak").map((p) => ({ material, p, topic: material.topics.find((t) => t.id === p.topicId)! })),
   );
   const goalLeft = Math.max(0, stats.goalXp - stats.todayXp);
+
+  // Books that are not on the learner's own shelf yet. One tap adds them.
+  const ready = STARTERS.filter((b) => !all.some((a) => a.material.id === b.id));
+  const suggested = SUGGESTED.filter((t) => !all.some((a) => a.material.title === t.title)).slice(0, 7);
+
+  async function addSuggested(t: (typeof SUGGESTED)[number]) {
+    setAdding(t.title);
+    setAddError(null);
+    try {
+      const url = articleUrl(t.title, "en");
+      const page = await api.fetchUrl({ url });
+      await createMaterial({ title: t.title, kind: "web", pages: page.pages, language, count: COLORS.indexOf(t.color), source: url, subject: t.subject });
+    } catch (e) {
+      setAddError((e as Error).message);
+    } finally {
+      setAdding(null);
+    }
+  }
 
   const summary = (() => {
     if (!stats.activeToday && stats.streakDays > 0) return `Keep your ${stats.streakDays}-day streak going — one lesson is enough today.`;
@@ -76,9 +101,9 @@ export function HomeView() {
 
       {/* progress medallions */}
       <section aria-label="Your progress" className="mt-8 flex justify-around gap-2 sm:justify-start sm:gap-12">
-        <Medal value={stats.streakDays} label="day streak" pct={stats.activeToday ? 100 : 0} color="var(--color-orange)" icon={<IconFlame size={18} />} />
-        <Medal value={stats.todayXp} label={`of ${stats.goalXp} XP today`} pct={(stats.todayXp / stats.goalXp) * 100} color="var(--color-sun)" icon={<IconBolt size={18} />} />
-        <Medal value={stats.level} label={`level · ${stats.xpForNext - stats.xpIntoLevel} XP left`} pct={stats.progress * 100} color="var(--color-brand)" icon={<IconStar size={18} />} />
+        <Medal value={stats.streakDays} label="day streak" pct={stats.activeToday ? 100 : 0} color="var(--color-orange)" art="flame" />
+        <Medal value={stats.todayXp} label={`of ${stats.goalXp} XP today`} pct={(stats.todayXp / stats.goalXp) * 100} color="var(--color-sun)" art="bolt" />
+        <Medal value={stats.level} label={`level · ${stats.xpForNext - stats.xpIntoLevel} XP left`} pct={stats.progress * 100} color="var(--color-brand)" art="medal" />
       </section>
 
       {/* bookshelf */}
@@ -110,7 +135,22 @@ export function HomeView() {
               Add your own notes
             </Link>
           </li>
+          {ready.map((b) => (
+            <li key={b.id} className="shelf-slot">
+              <BookButton color={b.color} subject={b.subject} title={b.title} note="Tap to add" onClick={() => saveMaterials([starterMaterial(b.id)!])} />
+            </li>
+          ))}
+          {suggested.map((t) => (
+            <li key={t.title} className="shelf-slot">
+              <BookButton color={t.color} subject={t.subject} title={t.title} note={adding === t.title ? "Adding…" : "Tap to add"} disabled={adding !== null} onClick={() => addSuggested(t)} />
+            </li>
+          ))}
         </ul>
+        {addError && (
+          <p role="alert" className="mt-4 w-fit rounded-full bg-white px-4 py-2 font-bold text-cherry-deep">
+            {addError}
+          </p>
+        )}
       </section>
 
       {/* today */}
@@ -126,8 +166,8 @@ export function HomeView() {
                 const done = q.progress >= q.target;
                 return (
                   <li key={q.id} className="flex items-center gap-3">
-                    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", done ? "bg-leaf-deep text-white" : "bg-sun text-ink")}>
-                      {done ? <IconCheck size={20} /> : <IconBolt size={20} />}
+                    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", done ? "bg-leaf-deep text-white" : "bg-sun-soft")}>
+                      {done ? <IconCheck size={20} /> : <Art name="bolt" size={26} />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2 font-bold">
@@ -223,7 +263,7 @@ export function HomeView() {
   );
 }
 
-function Medal({ value, label, pct, color, icon }: { value: number; label: string; pct: number; color: string; icon: React.ReactNode }) {
+function Medal({ value, label, pct, color, art }: { value: number; label: string; pct: number; color: string; art: ArtName }) {
   const c = 2 * Math.PI * 44;
   return (
     <div className="flex w-24 flex-col items-center gap-2 text-center sm:w-28">
@@ -233,9 +273,7 @@ function Medal({ value, label, pct, color, icon }: { value: number; label: strin
           <circle cx="50" cy="50" r="44" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * Math.min(100, pct)) / 100} style={{ transition: "stroke-dashoffset 0.8s ease-out" }} opacity={pct > 0 ? 1 : 0} />
         </svg>
         <span className="t-title">{value}</span>
-        <span className="absolute -bottom-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-white text-ink" style={{ background: color, color: color.includes("brand") ? "#fff" : undefined }}>
-          {icon}
-        </span>
+        <Art name={art} size={44} className="absolute -bottom-3 -right-2 h-10 w-10 sm:h-11 sm:w-11" />
       </span>
       <span className="t-foot leading-tight">{label}</span>
     </div>

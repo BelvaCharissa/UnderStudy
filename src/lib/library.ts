@@ -2,7 +2,7 @@ import { api } from "./api";
 import { saveMaterial, uid } from "./store";
 import type { CardColor, Material, MaterialKind, Page } from "./types";
 
-const COLORS: CardColor[] = ["orange", "sky", "leaf", "grape", "bubblegum", "sun"];
+export const COLORS: CardColor[] = ["orange", "sky", "leaf", "grape", "bubblegum", "sun"];
 
 /** Splits pages into topics with AI and saves the result as a new material. */
 export async function createMaterial(input: {
@@ -36,12 +36,15 @@ export interface Article {
   url: string;
 }
 
+const wikipedia = (language: string) => `https://${language === "id" ? "id" : "en"}.wikipedia.org`;
+
+export const articleUrl = (title: string, language: string) => `${wikipedia(language)}/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
+
 /** Looks up Wikipedia articles, so a learner can start from any topic without a file. */
 export async function searchArticles(query: string, language: string): Promise<Article[]> {
-  const host = `https://${language === "id" ? "id" : "en"}.wikipedia.org`;
-  const url = `${host}/w/api.php?${new URLSearchParams({ action: "query", list: "search", srsearch: query, srlimit: "5", format: "json", origin: "*" })}`;
+  const url = `${wikipedia(language)}/w/api.php?${new URLSearchParams({ action: "query", list: "search", srsearch: query, srlimit: "5", format: "json", origin: "*" })}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("We couldn’t search Wikipedia right now. Please try again.");
   const data = (await res.json()) as { query?: { search?: { title: string }[] } };
-  return (data.query?.search ?? []).map(({ title }) => ({ title, url: `${host}/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}` }));
+  return (data.query?.search ?? []).map(({ title }) => ({ title, url: articleUrl(title, language) }));
 }
