@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { computeProgress, DAY, difficultyFor, isDue, masteryScore, statusFor } from "../src/lib/mastery.ts";
+import { verifyQuote } from "../src/lib/text.ts";
+
+const pages = [
+  { n: 1, text: "Plants make glucose from carbon dioxide and water. They use light energy to do this." },
+  { n: 2, text: "Organisms that make their own food in this way are called autotrophs." },
+];
+
+const answer = (score, at) => ({ materialId: "m", topicId: "t", at, grade: { score } });
+
+test("a quote from the material is verified and gets the right page", () => {
+  const found = verifyQuote("organisms that make their own food in this way are called autotrophs", pages);
+  assert.equal(found?.page, 2);
+  assert.equal(found?.verified, true);
+});
+
+test("an invented quote is never marked as verified", () => {
+  const found = verifyQuote("Transformers use self-attention to weigh every token in a sequence.", pages);
+  assert.ok(!found?.verified);
+});
+
+test("one bad answer is not enough to call a topic weak, two are", () => {
+  assert.equal(statusFor([]), "new");
+  assert.equal(statusFor([10]), "learning");
+  assert.equal(statusFor([10, 20]), "weak");
+  assert.equal(statusFor([90, 95, 10, 20]), "weak");
+  assert.equal(statusFor([90, 95]), "strong");
+});
+
+test("recent answers count more than old ones", () => {
+  assert.ok(masteryScore([0, 100]) > masteryScore([100, 0]));
+});
+
+test("difficulty follows the topic status", () => {
+  assert.equal(difficultyFor("weak"), "easy");
+  assert.equal(difficultyFor("strong"), "hard");
+});
+
+test("a weak topic comes back the next day, not the same day", () => {
+  const now = Date.now();
+  const [p] = computeProgress("m", ["t"], [answer(10, now - 1000), answer(20, now)]);
+  assert.equal(p.status, "weak");
+  assert.equal(isDue(p, now), false);
+  assert.equal(isDue(p, now + DAY + 1), true);
+});
