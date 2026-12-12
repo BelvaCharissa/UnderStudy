@@ -1,132 +1,177 @@
-# Understudy
+<p align="center"><img src="public/studdy/hero.webp" alt="Studdy, the orange book mascot, riding a pencil rocket" width="220"></p>
 
-**Your material. Your tutor. Real understanding.**
+<h1 align="center">Understudy</h1>
+<p align="center"><b>Understand your notes, not just memorise them.</b></p>
+<p align="center">
+  <a href="https://understudy-azure-seven.vercel.app">Live app</a> ·
+  <a href="public/sample/intro-to-machine-learning.pdf">Sample document</a> ·
+  <a href="#test-it-in-5-minutes">Test it in 5 minutes</a> ·
+  <a href="#run-it-locally">Run it locally</a>
+</p>
 
-Understudy is a web app for learners (responsive, works on phones) that turns *your own* study material into a tutor. Add a PDF, notes, a web page or a photo of your notes. Understudy then:
+Understudy turns a learner's **own** study material into a personal tutor. Add a PDF, notes, a web page or a photo. It becomes a book on your shelf and a map of topics. You read or listen to a topic, answer questions in your own words, and get marked with a quote from your own pages as proof.
 
-- splits it into **topics** you can see and practise one by one;
-- asks **understanding questions**: *why*, *what would happen if*, *explain in your own words*, *spot the mistake*, *apply it*;
-- **marks your free-text answers** with a score, what you got right, what was missing, and a **quote with the page number** from your material, checked against the text;
-- keeps a **live weak-topics view** that changes as you answer, and a **"Practise my weak topics"** mode;
-- answers questions about the material and says **"This isn't covered in your material."** when the answer isn't in it;
-- works in **10 languages** for questions and feedback. You can switch in the middle of a question.
+Built for the **Edvinci AI Hackathon 2026**, problem statement **PS-01: Turn any study material into a tutor that checks real understanding** (track: AI for learning).
 
-Built for Edvinci AI Hackathon 2026, problem statement **PS-01: AI for learning**.
+## The problem, and who it is for
 
-- **Live app:** https://understudy-azure-seven.vercel.app
-- **Sample document:** [`public/sample/intro-to-machine-learning.pdf`](public/sample/intro-to-machine-learning.pdf), 29 lecture slides on machine learning basics. Also available in the app via **Try the sample**.
+Re-reading feels like learning, but many students find out in the exam that they only recognised the words. Testing yourself works better, yet writing good questions and marking your own answers is slow and hard. General chatbots answer from the whole internet, can make things up, and don't check whether you understood.
 
----
+Understudy is for any student or professional who studies from slides, notes or articles, including people who study in a language that isn't their first. They come back because the app remembers what they found hard and brings it back on the right day before their exam.
 
-## How judges can test it (about 5 minutes)
+## What makes it different: Teach Studdy
 
-| Test | What to do | What you should see |
-|---|---|---|
-| 1. Sample document | Open the app, choose **Try the sample**, then **Practise**. Answer 5 questions. | Eight topics with page ranges. Each answer gets a score, right/missing points and a checked quote. **Open page N** shows the page with the quote highlighted. |
-| 2. Your own PDF | **Add material → PDF**, then drop a 10–20 page PDF, then **Make my topics**. | The PDF is read in the browser in a few seconds, topics appear, and practice works on them. Scanned pages are detected and can be read with AI. |
-| 3. Out of scope | **Ask about it**, then ask something the material doesn't cover (for the sample: "How do transformers use self-attention?"). | A clearly different card: *"This isn't covered in your material."* plus the closest topics. No answer from general knowledge. |
-| 4. Switch language | Use the language picker (top bar, also during practice). | The question on screen and its feedback are translated in place. New questions, feedback and tutor answers use the new language. Quotes stay in the original language and have a **Translate quote** button. |
-| 5. Weak topics | Practise one topic (**Practise this topic**) and answer 2 questions badly (or press **I don't know** twice). | The side panel (desktop) or **Weak topics** bar (mobile) turns that topic **Weak**. A banner explains the change, **Practise my weak topics** becomes available, and the topic is scheduled for review tomorrow. |
+Most AI tutors explain and the learner listens. In **Teach Studdy** the roles are swapped. Studdy explains a topic from your material and gets **exactly one thing wrong**. You find the wrong line, then teach Studdy the right version in your own words.
 
----
+- It checks understanding: you can't spot a believable mistake by recognising words.
+- It builds a healthy habit: don't trust an AI answer until you have checked the source.
+- It stays grounded: the mistake has to contradict a sentence in your material, and that sentence is shown as proof.
+
+## Test it in 5 minutes
+
+Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try without an account**. A private guest account is made for you, with nothing to fill in. A short setup follows.
+
+| # | Judge's test | What to do | What you should see |
+|---|---|---|---|
+| 1 | Sample document, five answers | **Add material → PDF → Try a 29-slide example**, or upload [`intro-to-machine-learning.pdf`](public/sample/intro-to-machine-learning.pdf) yourself. Press **Start learning**, read the topic, then practise. | Topics with page ranges. Each answer gets a score, what was right, what was missing, and a quote with its page. |
+| 2 | Your own 10–20 page PDF | **Add material → PDF** and drop the file in. | Topics and questions about your document. Scanned pages are detected and can be read with AI. |
+| 3 | Something not in the document | Open a book, choose **Ask about this material**, and ask for example "How do transformers use self-attention?" | "This isn't covered in your material.", with the closest topics. |
+| 4 | Switch the language | Use the language picker during practice, or **Settings**. | The question on screen is translated, and the next questions and feedback follow. Quotes stay in the original language, with a translate button. |
+| 5 | Two wrong answers on one topic | Answer two questions on the same topic badly, or skip them. | The topic turns weak straight away, and **Practise weak topics** appears. |
 
 ## Features
 
-### Must-haves (PS-01)
-1. **Add material:** PDF (text extracted in the browser with pdf.js, up to 50 pages / 20 MB), pasted text, a web page URL (article text extracted with Readability), or photos.
-2. **Visible topics:** the AI splits the material into 3–10 topics with page ranges, shown as a topic map with status for each topic.
-3. **Understanding questions:** five question types that need reasoning, not recall. Questions never ask for definitions to be recited or for trivia.
-4. **Free-text marking:** the model checks each rubric point (yes / partly / no) and the score is computed from that in code, so marks stay consistent across models. The marker sees the whole material, so a correct point from another section is never called "not in your material". Feedback lists *what you got right*, *what was missing*, and a **quote + page** that is verified on the server against the material text.
-5. **Weak topics:** mastery is a recency-weighted average of the last 5 answers. A topic needs at least 2 answers before it can be called Weak (2 low scores) or Strong. The weak list updates live during practice.
-6. **"This isn't covered in your material"**: the tutor answers only from the material. Any answer it claims is covered must come with a quote that is found in the material, or it is turned into "not covered".
-7. **Language choice:** English, Bahasa Indonesia, Hindi, Spanish, French, Portuguese, Arabic, Chinese, Japanese, Malay.
+### Must-haves
 
-### Bonus
-- **Adaptive difficulty:** each question's difficulty is chosen when it is fetched, from the topic's current status (weak → easy, learning/new → medium, strong → hard). So the next question already reflects the answer you just gave.
-- **Speech-to-text answers:** a **Speak** button (Web Speech API) in practice and in the tutor.
-- **Scanned and handwritten material:** photos and image-only PDF pages are transcribed by Gemini vision.
-- **Spaced repetition:** a topic that has been weak comes back after **1, 3 and 7 days**. A low-scoring review resets it to 1 day. The schedule is on the **Progress** screen and in a "due today" card in the library.
+| PS-01 asks for | In Understudy |
+|---|---|
+| Upload or paste material, processed into topics | PDF (up to 50 pages / 20 MB, read in the browser), pasted text, a web page, photos, or a Wikipedia article found by topic. The AI splits it into topics with page ranges, shown as levels on a map. |
+| Questions that test understanding | Why, what if, explain in your own words, spot the mistake, and apply it. |
+| Free-text marking with a score and a reference | Score, what was right, what was missing, and a quote with its page that is checked against the text. |
+| Weak-topics view and practice | Updates after every answer. **Practise weak topics** asks only about those. |
+| Honest "not covered" answer | The tutor answers only with a quote it can prove; otherwise it says the material doesn't cover it. |
+| Choice of language | English and Bahasa Indonesia, switchable at any time. |
+
+### Bonus points
+
+- **Adaptive difficulty:** weak topics get easier questions, strong ones get harder questions.
+- **Spoken answers:** speech to text in practice, in the tutor and in Teach Studdy.
+- **Scans and handwriting:** photos and scanned PDF pages are transcribed with Gemini vision.
+- **Spaced repetition:** weak topics return after 1, 3 and 7 days.
 
 ### Guardrails
-- **Never marked wrong using outside facts:** the marking prompt puts claims the material doesn't discuss into a separate *"Not in your material, so not counted"* list, which doesn't lower the score.
-- **Every answer shows its source:** feedback and tutor answers carry a quote with a page number. Each quote is matched on the server (normalised exact match, then a sentence-window similarity check) and only shows **Quote checked** if it is really in the material.
-- **Learner can delete material:** you can delete each material from its page or from Settings, or use **Delete all my data**. Nothing is stored on the server.
 
-### Accessibility and UX
-- Dyslexia-friendly font (Lexend + spacing), three text sizes, read-aloud for questions and answers, reduced motion. Colour is never the only signal: statuses use an icon plus a word.
-- Keyboard and screen-reader friendly: skip link, labelled controls, `aria-live` feedback, visible focus, Ctrl/⌘+Enter to submit.
-- One question per screen, a progress bar, and encouraging feedback from the mascot.
+- **Never marked wrong with outside facts.** Claims the material doesn't discuss go into a separate "not counted" list and don't lower the score.
+- **Every answer shows its source.** Open the quote to see it highlighted on its page.
+- **You can delete your material.** Delete one book, or everything, from Settings.
 
----
+### Reasons to come back
+
+- **Read or listen first:** a new topic opens with the text and a spoken explanation before practice.
+- **Exam plan:** a desk calendar that spreads topics over the days before each exam. Drag an exam to another day and the plan follows, or export it to your own calendar (`.ics`).
+- **Daily goal, streak, XP and levels,** on a bookshelf that fills up as you add material.
+- **Comfort:** dyslexia-friendly font, text sizes, read aloud, reduced motion, keyboard support, and layouts for phone and desktop.
 
 ## How it uses AI
 
-All AI calls go through stateless API routes (`src/app/api/*`) using the **Vercel AI SDK** (`generateText` with structured `Output.object` + Zod schemas) and **Google Gemini**:
+```mermaid
+flowchart LR
+  A[PDF, text, web, photo] --> B[Pages with numbers]
+  B --> C[Topics]
+  C --> D[Question, reference answer, rubric]
+  D --> E[Learner's answer]
+  E --> F[Marking against the rubric]
+  F --> G{Is the quote really<br/>in the material?}
+  G -->|yes| H[Show it as checked]
+  G -->|no| I[Not shown as checked]
+  F --> J[Weak topics, difficulty, review dates]
+  J --> D
+```
 
-| Route | Job | Grounding |
+Every call goes through a stateless route in `src/app/api`, using the **Vercel AI SDK** with **Google Gemini**. Answers come back as structured objects validated with Zod.
+
+| Route | Job | What keeps it grounded |
 |---|---|---|
-| `/api/topics` | Split material into topics with page ranges | Whole material with `[[page n]]` markers |
-| `/api/questions` | One question of a given type and difficulty, with reference answer, rubric and quote | Only the pages of that topic; avoids repeating earlier questions |
-| `/api/grade` | Score + right / missing / not-covered + explanation + quote | Topic pages, reference answer and rubric; outside claims are not penalised |
-| `/api/ask` | Tutor answer or "not covered" | Whole material (or BM25-retrieved passages for very large material); an answer it says is covered needs a verified quote |
-| `/api/translate` | Translate the visible question/feedback when the language changes | n/a |
-| `/api/ocr` | Transcribe photos and scanned pages | Gemini vision |
+| `/api/topics` | Split material into topics | Text is sent with page markers |
+| `/api/questions` | Write a question with a reference answer, rubric and quote | Uses the pages of that topic and avoids earlier questions |
+| `/api/grade` | Mark a typed or spoken answer | Each rubric point is judged; code works out the score |
+| `/api/ask` | Answer a question, or say it isn't covered | Whole material, or BM25 retrieval when it is very long; needs a verified quote |
+| `/api/teach` | Write an explanation with one planted mistake | The correction carries a quote from the material |
+| `/api/explain` | Write the spoken explanation | Every part points to a page |
+| `/api/translate` | Translate the question on screen | Translates existing text only |
+| `/api/ocr` | Read photos and scanned pages | Gemini vision |
 
-**Reliability:**
-- Models: `gemini-3.5-flash` first, with `gemini-3.5-flash-lite` and `gemini-flash-lite-latest` as fallbacks. Configure with `GEMINI_MODELS`.
-- Requests are *hedged*: if the first model hasn't answered in 4 s, the next one starts too, and the first good answer wins.
-- `reasoning: "low"` keeps latency at a few seconds.
-- If no key is configured, the app runs in a clearly labelled **demo mode** with simple deterministic stand-ins (`src/lib/server/mock.ts`), so the flow can still be explored.
+**When the AI gets it wrong or is slow**
 
-## Privacy and architecture
+- **Made-up quotes:** the server looks for every quote in the material (`verifyQuote` in `src/lib/text.ts`). Only quotes it finds are shown as checked. An "answer" from the tutor without one becomes "not covered".
+- **Uneven marking:** the model says yes, partly or no for each rubric point, and code turns that into the score.
+- **Slow or failing model:** if the first model hasn't answered in 4 seconds, a second one starts and the first good answer wins. Models over their quota are skipped for a while.
+- **No API key:** the app runs in a clearly labelled demo mode, so it can still be explored.
 
-- **No accounts, one role (Learner).** Materials, answers and progress live in the browser's IndexedDB (`src/lib/store.ts`).
-- PDFs are parsed in the browser. Only the text the AI needs for a request is sent, and the server stores nothing.
-- Basic per-IP rate limiting and input validation on every API route. The URL importer refuses private/internal hosts.
+## Architecture
 
 ```
 src/
-  app/            routes: / (welcome + library), /add, /material, /practice, /ask, /progress, /settings, /api/*
-  components/     shell (sidebar + mobile tab bar), ui kit, icons, mascot, quote/source drawer, views/*
-  lib/            types, store (IndexedDB), mastery + spaced repetition, pdf, speech, text (BM25, quote check)
-  lib/server/     ai (model chain + hedging), engine (prompts), mock (demo mode), http helpers
-public/sample/    the sample document
-public/mascot/    mascot illustrations
+  app/               pages and API routes
+  components/        shell, UI kit, mascot, calendar, source drawer
+  components/views/  one file per screen
+  lib/               mastery and spaced repetition, learning path, exam plan, PDF, speech, quote check
+  lib/server/        model fallback chain, prompts (engine.ts), demo mode, rate limits
+  lib/supabase/      sign-in and saved progress
+supabase/migrations/ database table and its access rules
+tests/               unit tests for the learning rules and the quote check
+public/sample/       sample document and handwritten notes
 ```
 
-## Run locally
+**Data and privacy.** With Supabase configured, books, answers and progress are saved to the learner's account, protected by row-level security, with a copy in the browser so screens open quickly. Without it, everything stays in the browser. PDFs are read in the browser and only their text is sent on. Text needed for a question is sent to the Gemini API. API routes validate input and are rate limited, and the web importer refuses private network addresses.
 
-Requirements: Node.js 22+.
+## Run it locally
+
+You need Node.js 22.18 or newer.
 
 ```bash
+git clone https://github.com/BelvaCharissa/understudy.git
+cd understudy
 npm install
-cp .env.example .env.local   # then add your Gemini API key
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local    # add your Gemini API key
+npm run dev                   # http://localhost:3000
 ```
 
-`.env.local`:
+| Variable | Needed? | What it is |
+|---|---|---|
+| `GOOGLE_GENERATIVE_AI_API_KEY` | For real AI | Free key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | For accounts | From your Supabase project's API settings |
+| `SUPABASE_SECRET_KEY` | For accounts | Server only; creates guest and email accounts |
+| `GEMINI_MODELS`, `AI_HEDGE_MS` | Optional | Change the model order or the 4-second wait |
 
+To turn on accounts, run [`supabase/migrations/0001_user_state.sql`](supabase/migrations/0001_user_state.sql) in the Supabase SQL editor and fill in the three Supabase variables.
+
+```bash
+npm test         # learning rules and quote check
+npm run lint
+npm run build
 ```
-GOOGLE_GENERATIVE_AI_API_KEY=your-gemini-api-key   # https://aistudio.google.com/apikey
-# optional
-GEMINI_MODELS=gemini-3.5-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest
-AI_HEDGE_MS=4000
-```
 
-Without a key the app still runs, in demo mode.
+To deploy, import the repo in Vercel and add the same variables.
 
-## Tools used
+## What I used
 
-- Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
-- Vercel AI SDK 7 + `@ai-sdk/google` (Gemini)
-- pdf.js (in-browser PDF text), Mozilla Readability + linkedom (web pages), idb-keyval (IndexedDB), Zod
-- Web Speech API (speech-to-text and read-aloud)
-- Fonts: Fredoka, Nunito, Lexend (Google Fonts)
-- Mascot and hero illustrations generated with Figma AI image generation, then cut out and optimised to WebP
-- Hosted on Vercel
+- **Framework:** Next.js 16, React 19, TypeScript, Tailwind CSS 4. Started from Create Next App.
+- **AI:** Vercel AI SDK 7, `@ai-sdk/google`, Google Gemini API
+- **Data:** Supabase (`@supabase/ssr`, `@supabase/supabase-js`), idb-keyval, Zod
+- **Reading material:** pdf.js, Mozilla Readability, linkedom
+- **Public APIs:** Wikipedia (MediaWiki) search and articles, Web Speech API in the browser
+- **Fonts:** Nunito and Lexend from Google Fonts
+- **Illustrations:** the mascot, scenes and icons were generated with Google Gemini, then cut out and optimised for the web
+- **Hosting:** Vercel
 
-## Limitations
+### AI coding assistants
 
-- Progress is stored per browser. Opening the app in another browser starts fresh, which is the cost of not keeping data on a server.
-- Speech-to-text depends on browser support (Chrome, Edge, Safari).
-- Very long documents are capped at 50 PDF pages to keep requests fast. For longer books, add one chapter at a time.
+I used **Claude Code** as a coding assistant throughout the hackathon. I chose the problem, the features and the design direction, and reviewed and tested the app as it grew. Claude Code wrote most of the code from that direction, and helped with debugging, the tests and this README.
+
+## Known limits
+
+- PDFs are read up to 50 pages. For a longer book, add one chapter at a time.
+- Speech to text depends on the browser; Chrome and Edge work best.
+- AI marking can still be wrong. That is why each mark comes with its source.
+- The free Gemini tier has daily limits, so a busy day can slow answers down.
