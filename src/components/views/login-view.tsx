@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { Logo } from "../logo";
 import { Mascot } from "../mascot";
+import { Scene } from "../scene";
 import { Button, Segmented, Spinner } from "../ui";
 
 export function LoginView() {
@@ -70,30 +71,17 @@ export function LoginView() {
   }
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-cream lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-orange p-10 lg:flex">
-        <Link href="/" className="flex items-center gap-2">
-          <Mascot size={40} />
-          <span className="font-display text-2xl font-bold text-ink">Understudy</span>
-        </Link>
-        <div>
-          <Mascot mood={mode === "signup" ? "cheer" : "happy"} size={260} priority />
-          <h2 className="mt-4 max-w-md font-display text-4xl font-bold leading-tight text-ink">
-            {mode === "signup" ? "Your material. Your path. Your pace." : "Welcome back! Your path is waiting."}
-          </h2>
-          <p className="mt-2 max-w-md text-ink/80">Progress, XP and your exam plan are saved to your account and follow you to any device.</p>
+    <div className="flex min-h-dvh flex-col px-5 py-5 sm:px-8">
+      <Scene name="room" />
+      <Logo />
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-4 py-6 lg:flex-row lg:gap-16">
+        <div className="flex flex-col items-center text-center">
+          <Mascot cycle={mode === "signup" ? ["jump", "rocket"] : ["wave", "dance"]} size={340} priority className="max-lg:h-40! max-lg:w-40!" />
+          <p className="t-large mt-2 hidden max-w-sm lg:block">{mode === "signup" ? "Let’s climb this together" : "Welcome back, I kept your place"}</p>
         </div>
-        <p className="text-sm text-ink/70">Edvinci AI Hackathon 2026 · AI for learning</p>
-      </div>
-
-      <div className="flex flex-col px-4 py-6 sm:px-8">
-        <Link href="/" className="flex items-center gap-2 lg:hidden">
-          <Mascot size={34} />
-          <span className="font-display text-xl font-bold">Understudy</span>
-        </Link>
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
-          <h1 className="font-display text-3xl font-bold">{mode === "signup" ? "Create your account" : "Log in"}</h1>
-          <p className="mt-1 text-ink-soft">{mode === "signup" ? "It takes 20 seconds. No email to confirm." : "Good to see you again."}</p>
+        <div className="card w-full max-w-md p-6 sm:p-8">
+          <h1 className="t-large">{mode === "signup" ? "Create your account" : "Log in"}</h1>
+          <p className="mt-1 text-ink-soft">{mode === "signup" ? "It takes 20 seconds, with no email to confirm." : "Good to see you again."}</p>
 
           <Segmented
             className="mt-5"
@@ -160,7 +148,7 @@ function Field({
         {...rest}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 rounded-2xl border-2 border-line bg-white px-4 text-base outline-none transition focus:border-grape"
+        className="h-12 field px-4 text-base"
       />
     </label>
   );
