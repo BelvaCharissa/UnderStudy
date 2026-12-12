@@ -1,4 +1,4 @@
-import { generateText, Output, type ModelMessage } from "ai";
+import { APICallError, generateText, Output, type ModelMessage } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { ZodType } from "zod";
 
@@ -12,8 +12,10 @@ import type { ZodType } from "zod";
 const googleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim();
 const google = googleKey ? createGoogleGenerativeAI({ apiKey: googleKey }) : null;
 
+// On the free tier each Flash model has its own small daily quota, so several are listed before the high-quota Lite models.
 const GOOGLE_MODELS = (
-  process.env.GEMINI_MODELS ?? "gemini-3.5-flash,gemini-flash-latest,gemini-3.5-flash-lite,gemini-flash-lite-latest"
+  process.env.GEMINI_MODELS ??
+  "gemini-3.5-flash,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest"
 )
   .split(",")
   .map((s) => s.trim())
@@ -35,10 +37,14 @@ const HEDGE_AFTER_MS = Number(process.env.AI_HEDGE_MS ?? 4_000);
 
 /** Models that hit a quota limit are skipped for a while instead of slowing every request down. */
 const cooling = new Map<string, number>();
-const COOL_MS = 30 * 60_000;
-function isQuotaError(err: unknown) {
-  const m = err instanceof Error ? err.message : String(err);
-  return /quota|per ?day|RESOURCE_EXHAUSTED/i.test(m);
+const DAY_LIMIT_COOL_MS = 30 * 60_000;
+const MINUTE_LIMIT_COOL_MS = 45_000;
+
+/** How long to skip a model after this error: long for a daily limit, short for a per-minute one, 0 for anything else. */
+function coolingTime(err: unknown) {
+  const text = `${err instanceof Error ? err.message : err} ${APICallError.isInstance(err) ? err.responseBody : ""}`;
+  if (!/quota|RESOURCE_EXHAUSTED/i.test(text)) return 0;
+  return /per ?day/i.test(text) ? DAY_LIMIT_COOL_MS : MINUTE_LIMIT_COOL_MS;
 }
 
 export async function runObject<T>(opts: {
@@ -67,7 +73,8 @@ export async function runObject<T>(opts: {
       reasoning: opts.reasoning ?? "low",
       output: Output.object({ schema: opts.schema }),
       abortSignal: AbortSignal.any([controller.signal, timeout]),
-      maxRetries: 1,
+      // No retries: the next model in the chain answers sooner than a second try.
+      maxRetries: 0,
     });
     return { data: output as T, model: id };
   };
@@ -97,7 +104,8 @@ export async function runObject<T>(opts: {
           running--;
           if (done) return;
           lastError = err;
-          if (isQuotaError(err)) cooling.set(id, Date.now() + COOL_MS);
+          const cool = coolingTime(err);
+          if (cool) cooling.set(id, Date.now() + cool);
           console.error(`[ai] ${id} failed:`, err instanceof Error ? err.message.slice(0, 300) : err);
           if (next < models.length) launch();
           else if (running === 0) {
