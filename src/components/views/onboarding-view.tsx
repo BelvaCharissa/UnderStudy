@@ -13,6 +13,9 @@ import { TopicSearch } from "../topic-search";
 import { IconPlus, IconTrash } from "../icons";
 import { Mascot, type Pose } from "../mascot";
 import { Button, cx, Spinner } from "../ui";
+import { useMaterials } from "@/lib/hooks";
+import { LANGUAGES } from "@/lib/languages";
+import { useT } from "@/lib/i18n";
 
 const GOALS: { xp: Profile["goalXp"]; label: string; note: string; pose: Pose }[] = [
   { xp: 20, label: "Casual", note: "5 minutes a day", pose: "sleep" },
@@ -21,6 +24,7 @@ const GOALS: { xp: Profile["goalXp"]; label: string; note: string; pose: Pose }[
 ];
 
 export function OnboardingView() {
+  const t = useT();
   const router = useRouter();
   const account = useStore((s) => s.account);
   const profile = useStore((s) => s.profile);
@@ -34,12 +38,12 @@ export function OnboardingView() {
   const [addFiles, setAddFiles] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const saved = useStore((s) => s.materials);
+  const saved = useMaterials();
   const own = saved.filter((m) => !STARTERS.some((b) => b.id === m.id));
   const chosen = [...own, ...STARTERS.filter((b) => picked.includes(b.id))];
   const [busy, setBusy] = useState(false);
 
-  const steps = ["About you", "Your books", "Your exams", "Daily goal"];
+  const steps = [t("About you"), t("Your books"), t("Your exams"), t("Daily goal")];
   const canNext = step === 0 ? name.trim().length > 0 : step === 1 ? !adding && (chosen.length > 0 || addFiles) : true;
 
   async function addArticle(a: Article) {
@@ -49,7 +53,7 @@ export function OnboardingView() {
       const page = await api.fetchUrl({ url: a.url });
       await createMaterial({ title: a.title, kind: "web", pages: page.pages, language, count: saved.length, source: a.url, subject: "Wikipedia" });
     } catch (e) {
-      setError((e as Error).message);
+      setError(t((e as Error).message));
     } finally {
       setAdding(null);
     }
@@ -57,7 +61,7 @@ export function OnboardingView() {
 
   function next() {
     // Suggest an exam for the first chosen book, so the plan has something to work with.
-    if (step === 1 && !exams.length && chosen[0]) setExams([{ id: uid("e"), title: `${chosen[0].title} exam`, date: addDays(today, 14), materialId: chosen[0].id }]);
+    if (step === 1 && !exams.length && chosen[0]) setExams([{ id: uid("e"), title: t("{0} exam", chosen[0].title), date: addDays(today, 14), materialId: chosen[0].id }]);
     setStep(step + 1);
   }
 
@@ -78,7 +82,7 @@ export function OnboardingView() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-6 sm:px-8">
       <div className="flex items-center gap-3">
-        <div className="flex flex-1 gap-1.5" aria-label={`Step ${step + 1} of ${steps.length}`}>
+        <div className="flex flex-1 gap-1.5" aria-label={t("Step {0} of {1}", step + 1, steps.length)}>
           {steps.map((s, i) => (
             <span key={s} className={cx("h-3 flex-1 rounded-full transition-colors", i <= step ? "bg-brand" : "bg-white/70")} />
           ))}
@@ -91,10 +95,10 @@ export function OnboardingView() {
       <div className="mt-6 flex items-center gap-4">
         <Mascot pose={(["wave", "juggle", "calendar", "dance"] as Pose[])[step]} size={168} priority className="max-sm:h-24! max-sm:w-24!" />
         <div className="relative rounded-3xl bg-white px-5 py-4 t-title shadow-[var(--shadow-soft)] before:absolute before:-left-1.5 before:top-1/2 before:h-5 before:w-5 before:-translate-y-1/2 before:rotate-45 before:bg-white">
-          {step === 0 && (account?.isGuest ? "Hi there! I’m Studdy. What should I call you?" : `Hi! I’m Studdy, your study buddy. Is “${name || "you"}” what I should call you?`)}
-          {step === 1 && `Nice to meet you, ${name.trim().split(/\s+/)[0]}! What are you studying?`}
-          {step === 2 && "When are your exams? I’ll plan your studying around them."}
-          {step === 3 && "How much do you want to study each day? You can change this later."}
+          {step === 0 && (account?.isGuest ? t("Hi there! I’m Studdy. What should I call you?") : t("Hi! I’m Studdy, your study buddy. Is “{0}” what I should call you?", name || "you"))}
+          {step === 1 && t("Nice to meet you, {0}! What are you studying?", name.trim().split(/\s+/)[0])}
+          {step === 2 && t("When are your exams? I’ll plan your studying around them.")}
+          {step === 3 && t("How much do you want to study each day? You can change this later.")}
         </div>
       </div>
 
@@ -102,23 +106,20 @@ export function OnboardingView() {
         {step === 0 && (
           <div className="card flex flex-col gap-6 p-5 sm:p-7">
             <label className="flex flex-col gap-1.5">
-              <span className="font-bold">Your name</span>
+              <span className="font-bold">{t("Your name")}</span>
               <input
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your first name"
+                placeholder={t("Your first name")}
                 maxLength={60}
                 className="h-14 field px-4 text-lg"
               />
             </label>
             <div>
-              <p className="mb-1.5 font-bold">Questions and feedback in</p>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  ["en", "English"],
-                  ["id", "Bahasa Indonesia"],
-                ].map(([code, label]) => (
+              <p className="mb-1.5 font-bold">{t("Language")}</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {LANGUAGES.map(({ code, native: label }) => (
                   <button
                     key={code}
                     type="button"
@@ -140,11 +141,11 @@ export function OnboardingView() {
         {step === 1 && (
           <div className="flex flex-col gap-7">
             <div className="card p-5">
-              <p className="t-head mb-3">Look up any topic</p>
+              <p className="t-head mb-3">{t("Look up any topic")}</p>
               <TopicSearch onPick={addArticle} busy={!!adding} />
               {adding && (
                 <p role="status" className="mt-3 flex items-center gap-2 font-bold text-brand">
-                  <Spinner /> Reading “{adding}” and finding its topics…
+                  <Spinner />{" "}{t("Reading “{0}” and finding its topics…", adding)}
                 </p>
               )}
               {error && (
@@ -154,19 +155,19 @@ export function OnboardingView() {
               )}
             </div>
 
-            <ul className="shelf grid grid-cols-2 sm:grid-cols-4" aria-label="Books to start with">
+            <ul className="shelf grid grid-cols-2 sm:grid-cols-4" aria-label={t("Books to start with")}>
               {own.map((m) => (
                 <li key={m.id} className="shelf-slot">
-                  <BookButton color={m.color} subject={m.subject ?? "Added by you"} title={m.title} note={`${m.topics.length} topics`} selected onClick={() => deleteMaterial(m.id)} />
+                  <BookButton color={m.color} subject={t(m.subject ?? "Added by you")} title={m.title} note={t("{0} topics", m.topics.length)} selected onClick={() => deleteMaterial(m.id)} />
                 </li>
               ))}
               {STARTERS.map((b) => (
                 <li key={b.id} className="shelf-slot">
                   <BookButton
                     color={b.color}
-                    subject={b.subject}
-                    title={b.title}
-                    note={`${b.topics.length} topics`}
+                    subject={t(b.subject)}
+                    title={t(b.title)}
+                    note={t("{0} topics", b.topics.length)}
                     selected={picked.includes(b.id)}
                     onClick={() => setPicked(picked.includes(b.id) ? picked.filter((x) => x !== b.id) : [...picked, b.id])}
                   />
@@ -177,8 +178,8 @@ export function OnboardingView() {
             <label className="card flex cursor-pointer items-center gap-4 p-4 transition active:scale-[0.98]">
               <Mascot pose="papers" size={76} />
               <span className="flex-1">
-                <span className="t-head block">I have my own files</span>
-                <span className="text-sm text-ink-soft">PDF, photo of notes, text or a link. We’ll add them right after this.</span>
+                <span className="t-head block">{t("I have my own files")}</span>
+                <span className="text-sm text-ink-soft">{t("PDF, photo of notes, text or a link. We’ll add them right after this.")}</span>
               </span>
               <input type="checkbox" checked={addFiles} onChange={(e) => setAddFiles(e.target.checked)} className="h-6 w-6 accent-brand" />
             </label>
@@ -192,8 +193,8 @@ export function OnboardingView() {
                 <input
                   value={e.title}
                   onChange={(ev) => setExams(exams.map((x, j) => (j === i ? { ...x, title: ev.target.value } : x)))}
-                  placeholder="Exam name, e.g. Biology final"
-                  aria-label="Exam name"
+                  placeholder={t("Exam name, e.g. Biology final")}
+                  aria-label={t("Exam name")}
                   className="h-12 field px-3"
                 />
                 <input
@@ -201,37 +202,35 @@ export function OnboardingView() {
                   value={e.date}
                   min={today}
                   onChange={(ev) => setExams(exams.map((x, j) => (j === i ? { ...x, date: ev.target.value } : x)))}
-                  aria-label="Exam date"
+                  aria-label={t("Exam date")}
                   className="h-12 field px-3"
                 />
                 <button
                   type="button"
                   onClick={() => setExams(exams.filter((_, j) => j !== i))}
                   className="flex h-12 items-center justify-center gap-1 rounded-xl px-3 font-bold text-ink-soft hover:bg-cherry-soft hover:text-cherry-deep"
-                  aria-label={`Remove ${e.title || "exam"}`}
+                  aria-label={t("Remove {0}", e.title || "exam")}
                 >
                   <IconTrash size={18} />
-                  <span className="sm:hidden">Remove</span>
+                  <span className="sm:hidden">{t("Remove")}</span>
                 </button>
                 <select
                   value={e.materialId ?? ""}
                   onChange={(ev) => setExams(exams.map((x, j) => (j === i ? { ...x, materialId: ev.target.value || undefined } : x)))}
-                  aria-label="Material for this exam"
+                  aria-label={t("Material for this exam")}
                   className="h-12 field px-3 text-ink-soft sm:col-span-3"
                 >
-                  <option value="">Material: decide later</option>
+                  <option value="">{t("Material: decide later")}</option>
                   {chosen.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      Material: {m.title}
-                    </option>
+                    <option key={m.id} value={m.id}>{t("Material: {0}", m.title)}</option>
                   ))}
                 </select>
               </div>
             ))}
             <Button tone="white" onClick={() => setExams([...exams, { id: uid("e"), title: "", date: addDays(today, 7) }])}>
-              <IconPlus size={20} /> Add an exam
+              <IconPlus size={20} />{" "}{t("Add an exam")}
             </Button>
-            <p className="t-foot w-fit rounded-full bg-white/85 px-4 py-2">No exam coming up? Just continue. You can add one later in Plan.</p>
+            <p className="t-foot w-fit rounded-full bg-white/85 px-4 py-2">{t("No exam coming up? Just continue. You can add one later in Plan.")}</p>
           </div>
         )}
 
@@ -247,8 +246,8 @@ export function OnboardingView() {
                 >
                   <Mascot pose={g.pose} size={112} className="max-sm:h-18! max-sm:w-18!" />
                 </span>
-                <span className={cx("t-head rounded-full px-4 py-1", goal === g.xp ? "bg-brand text-white" : "bg-white/85")}>{g.label}</span>
-                <span className="t-foot">{g.note}</span>
+                <span className={cx("t-head rounded-full px-4 py-1", goal === g.xp ? "bg-brand text-white" : "bg-white/85")}>{t(g.label)}</span>
+                <span className="t-foot">{t(g.note)}</span>
               </button>
             ))}
           </div>
@@ -258,11 +257,11 @@ export function OnboardingView() {
       <div className="sticky bottom-3 z-20 mt-8 flex gap-3">
         {step > 0 && (
           <Button tone="white" size="lg" onClick={() => setStep(step - 1)} disabled={busy}>
-            Back
+            {t("Back")}
           </Button>
         )}
         <Button size="lg" className="flex-1" disabled={!canNext || busy} onClick={() => (step < 3 ? next() : finish())}>
-          {step < 3 ? "Continue" : busy ? "Setting up…" : addFiles ? "Add my files" : "Start learning"}
+          {step < 3 ? t("Continue") : busy ? t("Setting up…") : addFiles ? t("Add my files") : t("Start learning")}
         </Button>
       </div>
     </div>

@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { deleteEverything, deleteMaterial, updateProfile, updateSettings, useStore } from "@/lib/store";
 import { speak } from "@/lib/speech";
+import { playSound } from "@/lib/sound";
+import { useMaterials } from "@/lib/hooks";
+import { replayTour } from "@/components/tour";
 import { LANGUAGES } from "@/lib/languages";
 import type { Profile } from "@/lib/types";
 import { Loading, PageHeader, signOut } from "@/components/shell";
@@ -11,6 +14,7 @@ import { Mascot, type Pose } from "@/components/mascot";
 import { Button, Segmented, Switch, cx } from "@/components/ui";
 import { Art, type ArtName } from "@/components/art";
 import { IconLogout, IconTrash, IconUser } from "@/components/icons";
+import { useT } from "@/lib/i18n";
 
 const GOALS: { xp: Profile["goalXp"]; label: string; pose: Pose }[] = [
   { xp: 20, label: "Casual", pose: "sleep" },
@@ -19,10 +23,11 @@ const GOALS: { xp: Profile["goalXp"]; label: string; pose: Pose }[] = [
 ];
 
 export function SettingsView() {
+  const t = useT();
   const router = useRouter();
   const ready = useStore((s) => s.ready);
   const s = useStore((st) => st.settings);
-  const materials = useStore((st) => st.materials);
+  const materials = useMaterials();
   const profile = useStore((st) => st.profile);
   const account = useStore((st) => st.account);
   const synced = useStore((st) => st.synced);
@@ -33,13 +38,13 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto max-w-2xl px-5 pb-10 pt-5 sm:px-8 lg:pt-10">
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
 
       {/* profile */}
       <div className="flex items-center gap-4">
         <Mascot cycle={["wave", "dance"]} size={128} priority className="max-sm:h-24! max-sm:w-24!" />
         <label className="min-w-0 flex-1">
-          <span className="sr-only">Your name</span>
+          <span className="sr-only">{t("Your name")}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -47,78 +52,94 @@ export function SettingsView() {
             maxLength={60}
             className="field t-title h-13 w-full px-4"
           />
-          <span className="t-foot mt-2 block w-fit max-w-full truncate rounded-full bg-white/85 px-3 py-1">{account?.isGuest ? "Guest account" : account?.email || "Saved in this browser"}</span>
+          <span className="t-foot mt-2 block w-fit max-w-full truncate rounded-full bg-white/85 px-3 py-1">{account?.isGuest ? t("Guest account") : account?.email || t("Saved in this browser")}</span>
         </label>
       </div>
 
-      <Group title="Daily goal">
+      <Group title={t("Daily goal")}>
         <div className="grid grid-cols-3 gap-2 p-4">
           {GOALS.map((g) => {
             const on = profile.goalXp === g.xp;
             return (
               <button key={g.xp} type="button" aria-pressed={on} onClick={() => updateProfile({ goalXp: g.xp })} className={cx("flex flex-col items-center rounded-2xl px-1 py-3 transition active:scale-95", on ? "bg-brand text-white" : "hover:bg-brand-soft")}>
                 <Mascot pose={g.pose} size={72} />
-                <span className="t-head mt-1">{g.label}</span>
-                <span className="t-foot">{g.xp} XP a day</span>
+                <span className="t-head mt-1">{t(g.label)}</span>
+                <span className="t-foot">{t("{0} XP a day", g.xp)}</span>
               </button>
             );
           })}
         </div>
       </Group>
 
-      <Group title="Learning" note="Quotes from your material stay in their original language, with a translate button.">
-        <Row art="chat" label="Questions and feedback in" stack>
-          <Segmented label="Language" value={s.language} onChange={(v) => updateSettings({ language: v })} options={LANGUAGES.map((l) => ({ value: l.code, label: l.native }))} />
+      <Group title={t("Learning")} note={t("Quotes from your material stay in their original language, with a translate button.")}>
+        <Row art="chat" label={t("Language")} stack>
+          <Segmented label={t("Language")} value={s.language} onChange={(v) => updateSettings({ language: v })} options={LANGUAGES.map((l) => ({ value: l.code, label: l.native }))} />
         </Row>
         <Row art="megaphone">
           <Switch
-            label="Read aloud"
-            description="Speaks every new question and tutor answer."
+            label={t("Read aloud")}
+            description={t("Speaks every new question and tutor answer.")}
             checked={s.readAloud}
             onChange={(v) => {
               updateSettings({ readAloud: v });
-              if (v) speak("Questions will be read aloud.", "en");
+              if (v) speak(t("Questions will be read aloud."), t.language);
             }}
           />
         </Row>
+        <Row art="chat">
+          <Switch
+            label={t("Sounds")}
+            description={t("A chime for reminders and finished lessons.")}
+            checked={s.sound}
+            onChange={async (v) => {
+              await updateSettings({ sound: v });
+              playSound("lesson");
+            }}
+          />
+        </Row>
+        <Row art="map" label={t("Guided tour")}>
+          <Button size="sm" tone="white" onClick={replayTour}>
+            {t("Show me around")}
+          </Button>
+        </Row>
       </Group>
 
-      <Group title="Reading">
-        <Row art="notes" label="Text size" stack>
+      <Group title={t("Reading")}>
+        <Row art="notes" label={t("Text size")} stack>
           <Segmented
-            label="Text size"
+            label={t("Text size")}
             value={String(s.textScale)}
             onChange={(v) => updateSettings({ textScale: Number(v) as 1 | 1.15 | 1.3 })}
             options={[
-              { value: "1", label: "Default" },
-              { value: "1.15", label: "Large" },
-              { value: "1.3", label: "Largest" },
+              { value: "1", label: t("Default") },
+              { value: "1.15", label: t("Large") },
+              { value: "1.3", label: t("Largest") },
             ]}
           />
         </Row>
         <Row art="glasses">
-          <Switch label="Dyslexia-friendly font" description="Lexend, with wider letter and line spacing." checked={s.dyslexia} onChange={(v) => updateSettings({ dyslexia: v })} />
+          <Switch label={t("Dyslexia-friendly font")} description={t("Lexend, with wider letter and line spacing.")} checked={s.dyslexia} onChange={(v) => updateSettings({ dyslexia: v })} />
         </Row>
         <Row art="shoe">
-          <Switch label="Reduce motion" description="Studdy stands still and screens stop sliding." checked={s.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} />
+          <Switch label={t("Reduce motion")} description={t("Studdy stands still and screens stop sliding.")} checked={s.reduceMotion} onChange={(v) => updateSettings({ reduceMotion: v })} />
         </Row>
       </Group>
 
-      <Group title="Your books" note={synced ? "Saved to your account. Only you can read them." : "Saved in this browser."}>
-        {materials.length === 0 && <p className="px-4 py-4 text-ink-soft">No books yet.</p>}
+      <Group title={t("Your books")} note={synced ? t("Saved to your account. Only you can read them.") : t("Saved in this browser.")}>
+        {materials.length === 0 && <p className="px-4 py-4 text-ink-soft">{t("No books yet.")}</p>}
         {materials.map((m) => (
           <Row key={m.id} art="pdf" label={m.title}>
             {confirmOne === m.id ? (
               <span className="flex shrink-0 gap-1">
                 <Button size="sm" tone="cherry" onClick={() => deleteMaterial(m.id)}>
-                  Delete
+                  {t("Delete")}
                 </Button>
                 <Button size="sm" tone="ghost" onClick={() => setConfirmOne(null)}>
-                  Keep
+                  {t("Keep")}
                 </Button>
               </span>
             ) : (
-              <button onClick={() => setConfirmOne(m.id)} aria-label={`Delete ${m.title}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-cherry-soft hover:text-cherry-deep active:scale-90">
+              <button onClick={() => setConfirmOne(m.id)} aria-label={t("Delete {0}", m.title)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-faint transition hover:bg-cherry-soft hover:text-cherry-deep active:scale-90">
                 <IconTrash size={19} />
               </button>
             )}
@@ -126,16 +147,16 @@ export function SettingsView() {
         ))}
       </Group>
 
-      <Group title="Privacy and AI">
-        <Info art="wand" title="How the AI is used">
-          Google Gemini writes the topics, questions, marks and tutor answers using only your material. Every quote is checked against your material before it is shown as checked. If something isn’t in there, the tutor says so instead of guessing.
+      <Group title={t("Privacy and AI")}>
+        <Info art="wand" title={t("How the AI is used")}>
+          {t("Google Gemini writes the topics, questions, marks and tutor answers using only your material. Every quote is checked against your material before it is shown as checked. If something isn’t in there, the tutor says so instead of guessing.")}
         </Info>
-        <Info art="shield" title="Where your data goes">
-          Your books, answers and progress are saved to your account so they follow you to any device. Text PDFs are read in your browser. Only the pages needed for a question, and any photos you add, are sent to Gemini.
+        <Info art="shield" title={t("Where your data goes")}>
+          {t("Your books, answers and progress are saved to your account so they follow you to any device. Text PDFs are read in your browser. Only the pages needed for a question, and any photos you add, are sent to Gemini.")}
         </Info>
       </Group>
 
-      <Group title="Account">
+      <Group title={t("Account")}>
         <button
           onClick={async () => {
             await signOut();
@@ -143,11 +164,11 @@ export function SettingsView() {
           }}
           className="block w-full text-left transition hover:bg-paper active:bg-brand-soft"
         >
-          <Row icon={<IconLogout size={22} />} label="Log out" />
+          <Row icon={<IconLogout size={22} />} label={t("Log out")} />
         </button>
         {confirmAll ? (
           <div className="p-4">
-            <p className="mb-3 font-bold">Delete all your books, answers and progress? This can’t be undone.</p>
+            <p className="mb-3 font-bold">{t("Delete all your books, answers and progress? This can’t be undone.")}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 tone="cherry"
@@ -157,22 +178,22 @@ export function SettingsView() {
                   router.push("/onboarding");
                 }}
               >
-                Delete everything
+                {t("Delete everything")}
               </Button>
               <Button tone="ghost" onClick={() => setConfirmAll(false)}>
-                Cancel
+                {t("Cancel")}
               </Button>
             </div>
           </div>
         ) : (
           <button onClick={() => setConfirmAll(true)} className="block w-full text-left text-cherry-deep transition hover:bg-cherry-soft">
-            <Row icon={<IconTrash size={22} />} label="Delete all my data" />
+            <Row icon={<IconTrash size={22} />} label={t("Delete all my data")} />
           </button>
         )}
       </Group>
 
       <p className="t-foot mx-auto mt-8 flex w-fit items-center gap-2 rounded-full bg-white/85 px-4 py-2">
-        <IconUser size={16} /> Understudy, Edvinci AI Hackathon 2026
+        <IconUser size={16} />{" "}{t("Understudy, Edvinci AI Hackathon 2026")}
       </p>
     </div>
   );

@@ -5,11 +5,14 @@ import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { Logo } from "../logo";
+import { LanguagePicker } from "../shell";
 import { Mascot } from "../mascot";
 import { Scene } from "../scene";
 import { Button, Segmented, Spinner } from "../ui";
+import { useT } from "@/lib/i18n";
 
 export function LoginView() {
+  const t = useT();
   const params = useSearchParams();
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">(params.get("mode") === "signup" ? "signup" : "login");
@@ -23,7 +26,7 @@ export function LoginView() {
 
   async function signIn(e: string, p: string) {
     const { error } = await supabaseBrowser().auth.signInWithPassword({ email: e, password: p });
-    if (error) throw new Error(/invalid/i.test(error.message) ? "That email and password don’t match. Try again or create an account." : "We couldn’t log you in. Please try again.");
+    if (error) throw new Error(/invalid/i.test(error.message) ? t("That email and password don’t match. Try again or create an account.") : t("We couldn’t log you in. Please try again."));
     router.replace(target);
     router.refresh();
   }
@@ -43,11 +46,11 @@ export function LoginView() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ name, email, password }),
         });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "We couldn’t create your account.");
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? t("We couldn’t create your account."));
       }
       await signIn(email, password);
     } catch (err) {
-      setError((err as Error).message);
+      setError(t((err as Error).message));
       setBusy(null);
     }
   }
@@ -62,10 +65,10 @@ export function LoginView() {
       }
       const res = await fetch("/api/auth/guest", { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Guest access isn’t available right now.");
+      if (!res.ok) throw new Error(data.error ?? t("Guest access isn’t available right now."));
       await signIn(data.email, data.password);
     } catch (err) {
-      setError((err as Error).message);
+      setError(t((err as Error).message));
       setBusy(null);
     }
   }
@@ -73,42 +76,47 @@ export function LoginView() {
   return (
     <div className="flex min-h-dvh flex-col px-5 py-5 sm:px-8">
       <Scene name="room" />
-      <Logo />
+      <div className="flex items-center justify-between gap-3">
+        <span className="rounded-full bg-white/90 py-1.5 pl-2 pr-4 shadow-[var(--shadow-soft)]">
+          <Logo size={36} />
+        </span>
+        <LanguagePicker compact />
+      </div>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-4 py-6 lg:flex-row lg:gap-16">
         <div className="flex flex-col items-center text-center">
           <Mascot cycle={mode === "signup" ? ["jump", "rocket"] : ["wave", "dance"]} size={340} priority className="max-lg:h-40! max-lg:w-40!" />
-          <p className="t-large mt-2 hidden max-w-sm lg:block">{mode === "signup" ? "Let’s climb this together" : "Welcome back, I kept your place"}</p>
+          <p className="t-large mt-2 hidden max-w-sm lg:block">{mode === "signup" ? t("Let’s climb this together") : t("Welcome back, I kept your place")}</p>
         </div>
         <div className="card w-full max-w-md p-6 sm:p-8">
-          <h1 className="t-large">{mode === "signup" ? "Create your account" : "Log in"}</h1>
-          <p className="mt-1 text-ink-soft">{mode === "signup" ? "It takes 20 seconds, with no email to confirm." : "Good to see you again."}</p>
+          <h1 className="t-large">{mode === "signup" ? t("Create your account") : t("Log in")}</h1>
+          <p className="mt-1 text-ink-soft">{mode === "signup" ? t("It takes 20 seconds, with no email to confirm.") : t("Good to see you again.")}</p>
 
           <Segmented
             className="mt-5"
-            label="Account"
+            label={t("Account")}
             value={mode}
             onChange={(v) => {
               setMode(v);
               setError(null);
             }}
             options={[
-              { value: "login", label: "Log in" },
-              { value: "signup", label: "Sign up" },
+              { value: "login", label: t("Log in") },
+              { value: "signup", label: t("Sign up") },
             ]}
           />
 
           <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
             {mode === "signup" && (
-              <Field label="Your name" value={name} onChange={setName} autoComplete="given-name" placeholder="e.g. Belva" required />
+              <Field label={t("Your name")} value={name} onChange={setName} autoComplete="given-name" placeholder={t("e.g. Belva")} required />
             )}
-            <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="you@example.com" required />
+            <Field label={t("Email")} type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="you@example.com" required />
             <Field
-              label="Password"
+              label={t("Password")}
               type="password"
               value={password}
               onChange={setPassword}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+              placeholder={mode === "signup" ? t("At least 8 characters") : t("Your password")}
               minLength={mode === "signup" ? 8 : undefined}
               required
             />
@@ -118,17 +126,17 @@ export function LoginView() {
               </p>
             )}
             <Button type="submit" size="lg" disabled={!!busy} className="mt-1 w-full">
-              {busy === "form" ? <Spinner /> : mode === "signup" ? "Create account" : "Log in"}
+              {busy === "form" ? <Spinner /> : mode === "signup" ? t("Create account") : t("Log in")}
             </Button>
           </form>
 
           <div className="my-5 flex w-full items-center gap-4 text-sm font-bold text-ink-faint">
-            <span className="h-0.5 flex-1 bg-line" /> or <span className="h-0.5 flex-1 bg-line" />
+            <span className="h-0.5 flex-1 bg-line" />{" "}{t("or")}{" "}<span className="h-0.5 flex-1 bg-line" />
           </div>
           <Button tone="white" size="lg" onClick={guest} disabled={!!busy} className="w-full">
-            {busy === "guest" ? <Spinner /> : "Try without an account"}
+            {busy === "guest" ? <Spinner /> : t("Try without an account")}
           </Button>
-          <p className="mx-auto mt-3 max-w-xs text-balance text-center text-sm text-ink-soft">A private guest account is made for you. Your progress stays on it until you log out.</p>
+          <p className="mx-auto mt-3 max-w-xs text-balance text-center text-sm text-ink-soft">{t("A private guest account is made for you. Your progress stays on it until you log out.")}</p>
         </div>
       </div>
     </div>

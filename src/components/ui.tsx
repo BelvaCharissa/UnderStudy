@@ -7,6 +7,7 @@ import { STATUS_LABEL } from "@/lib/mastery";
 import { IconAlert, IconCheckCircle, IconMinusCircle, IconTrend } from "./icons";
 
 import { buttonClass, cx, SIZE, type Tone } from "./button-class";
+import { useT } from "@/lib/i18n";
 
 export { buttonClass, cx };
 
@@ -69,6 +70,7 @@ const STATUS_STYLE: Record<TopicStatus, string> = {
 };
 
 export function StatusChip({ status, className = "" }: { status: TopicStatus; className?: string }) {
+  const t = useT();
   const Icon = { new: IconMinusCircle, weak: IconAlert, learning: IconTrend, strong: IconCheckCircle }[status];
   return (
     <span
@@ -79,7 +81,7 @@ export function StatusChip({ status, className = "" }: { status: TopicStatus; cl
       )}
     >
       <Icon size={15} />
-      {STATUS_LABEL[status]}
+      {t(STATUS_LABEL[status])}
     </span>
   );
 }
@@ -174,11 +176,12 @@ export function Switch({
 /* ------------------------------------------------------------------ score */
 
 export function ScoreRing({ score, size = 112 }: { score: number; size?: number }) {
+  const t = useT();
   const r = 44;
   const c = 2 * Math.PI * r;
   const color = score >= 80 ? "var(--color-leaf)" : score >= 50 ? "var(--color-sky)" : "var(--color-cherry)";
   return (
-    <div className="relative" style={{ width: size, height: size }} role="img" aria-label={`Score ${score} out of 100`}>
+    <div className="relative" style={{ width: size, height: size }} role="img" aria-label={t("Score {0} out of 100", score)}>
       <svg viewBox="0 0 100 100" width={size} height={size} className="-rotate-90">
         <circle cx="50" cy="50" r={r} stroke="var(--color-line)" strokeWidth="10" fill="none" />
         <circle
@@ -196,7 +199,7 @@ export function ScoreRing({ score, size = 112 }: { score: number; size?: number 
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="font-display text-3xl font-bold leading-none">{score}</span>
-        <span className="text-xs font-bold text-ink-soft">of 100</span>
+        <span className="text-xs font-bold text-ink-soft">{t("of 100")}</span>
       </div>
     </div>
   );

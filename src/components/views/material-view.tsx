@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useMaterial, useProgress } from "@/lib/hooks";
+import { useMaterial, useMaterials, useProgress } from "@/lib/hooks";
 import { deleteMaterial, updateProfile, useStore } from "@/lib/store";
 import { isDue } from "@/lib/mastery";
 import { buildPath, LESSONS_PER_TOPIC, needsReading, nodeHref, nodeXp, type PathNode, type Unit } from "@/lib/path";
@@ -16,6 +16,7 @@ import { Art } from "@/components/art";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
 import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { useT } from "@/lib/i18n";
 
 /** Horizontal offsets (in % of the map width) that make the climb wind left and right. */
 const WAVE = [0, 17, 24, 13, -8, -20, -24, -12];
@@ -44,6 +45,7 @@ function examplePath(path: ReturnType<typeof buildPath>): ReturnType<typeof buil
 type Step = { kind: "sign"; unit: Unit; index: number } | { kind: "level"; node: PathNode; unitIndex: number; level: number };
 
 export function MaterialView() {
+  const t = useT();
   const params = useSearchParams();
   const id = params.get("id");
   const router = useRouter();
@@ -53,7 +55,7 @@ export function MaterialView() {
   const sessions = useStore((s) => s.sessions);
   const exams = useStore((s) => s.profile.exams);
   const lastMaterialId = useStore((s) => s.profile.lastMaterialId);
-  const materials = useStore((s) => s.materials);
+  const materials = useMaterials();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [sourcePage, setSourcePage] = useState<number | null>(null);
@@ -84,21 +86,21 @@ export function MaterialView() {
     if (gap < 0) map.scrollTop += gap;
   }, [material?.id, ready]);
 
-  if (!ready) return <Loading label="Opening your material" />;
+  if (!ready) return <Loading label={t("Opening your material")} />;
   if (!material || !path)
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
         <Mascot mood="hmm" size={110} />
-        <h1 className="font-display text-2xl font-bold">We can’t find that material</h1>
-        <p className="text-ink-soft">It may have been deleted from your account.</p>
-        <LinkButton href="/home">Back home</LinkButton>
+        <h1 className="font-display text-2xl font-bold">{t("We can’t find that material")}</h1>
+        <p className="text-ink-soft">{t("It may have been deleted from your account.")}</p>
+        <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
 
   const weak = progress.filter((p) => p.status === "weak");
   const due = progress.filter((p) => isDue(p));
   const exam = exams.filter((e) => e.materialId === material.id && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const unitLabel = material.kind === "pdf" || material.kind === "sample" ? "p." : "§";
+  const unitLabel = material.kind === "pdf" || material.kind === "sample" ? t("p.") : "§";
   let level = 0;
   const steps: Step[] = path.units.flatMap((unit, index) => [
     { kind: "sign" as const, unit, index },
@@ -110,7 +112,7 @@ export function MaterialView() {
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-3 py-3 sm:px-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-6">
       <div className="min-w-0">
         {/* the learner's books, always in reach */}
-        <nav aria-label="Your books" className="mb-3 flex gap-3 overflow-x-auto px-1 pb-2 pt-1 scrollbar-none">
+        <nav aria-label={t("Your books")} className="mb-3 flex gap-3 overflow-x-auto px-1 pb-2 pt-1 scrollbar-none">
           {[material, ...materials.filter((m) => m.id !== material.id)].map((m) => {
             const on = m.id === material.id;
             return (
@@ -128,32 +130,32 @@ export function MaterialView() {
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[1.0625rem] font-extrabold leading-tight">{m.title}</span>
-                  <span className="block truncate text-xs font-bold opacity-80">{m.topics.length} topics</span>
+                  <span className="block truncate text-xs font-bold opacity-80">{t("{0} topics", m.topics.length)}</span>
                 </span>
               </Link>
             );
           })}
           <Link href="/add" className="flex min-h-15 shrink-0 items-center gap-2 rounded-2xl bg-white/60 px-5 font-bold text-brand transition hover:bg-white active:scale-95">
-            <IconPlus size={20} /> Add
+            <IconPlus size={20} />{" "}{t("Add")}
           </Link>
         </nav>
 
         {path.completed === 0 && sessions.every((x) => x.materialId !== material.id) && !example && (
           <button onClick={() => setExample(true)} className="mb-1 flex min-h-11 items-center gap-2 rounded-full bg-white/80 px-4 text-sm font-bold text-brand transition hover:bg-white active:scale-95">
-            <IconEye size={18} /> See an example with 2 levels done
+            <IconEye size={18} />{" "}{t("See an example with 2 levels done")}
           </button>
         )}
         {example && (
           <p role="status" className="mb-1 flex flex-wrap items-center gap-x-3 rounded-2xl bg-sun px-4 py-2 font-bold">
-            Example only, your own progress hasn’t changed.
+            {t("Example only, your own progress hasn’t changed.")}
             <button onClick={() => setExample(false)} className="min-h-9 underline">
-              Back to my map
+              {t("Back to my map")}
             </button>
           </p>
         )}
 
         {/* the climb: level 1 at the bottom, the final check at the top */}
-        <div ref={mapRef} tabIndex={0} aria-label="Level map, level 1 is at the bottom" className="flex h-[calc(100dvh-16rem)] min-h-[26rem] flex-col-reverse overflow-y-auto overflow-x-clip rounded-[2rem] shadow-[var(--shadow-lift)] scrollbar-none lg:h-[calc(100dvh-10.5rem)]">
+        <div ref={mapRef} tabIndex={0} aria-label={t("Level map, level 1 is at the bottom")} className="flex h-[calc(100dvh-16rem)] min-h-[26rem] flex-col-reverse overflow-y-auto overflow-x-clip rounded-[2rem] shadow-[var(--shadow-lift)] scrollbar-none lg:h-[calc(100dvh-10.5rem)]">
           <div className="relative isolate aspect-[9/16] w-full shrink-0">
           <Image src="/scenes/climb.webp" alt="" fill sizes="(min-width: 1024px) 800px, 100vw" quality={90} priority className="-z-10 object-cover object-bottom" />
           <ol className="relative flex min-h-full flex-col-reverse pb-14 pt-[24%]">
@@ -197,13 +199,13 @@ export function MaterialView() {
         </div>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 px-2 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:rounded-3xl lg:px-0 scrollbar-none *:shrink-0" aria-label="About this material">
+      <aside className="flex min-w-0 flex-col gap-4 px-2 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:rounded-3xl lg:px-0 scrollbar-none *:shrink-0" aria-label={t("About this material")}>
         <div className={cx("relative overflow-hidden rounded-3xl p-5 text-ink shadow-[var(--shadow-soft)]", CARD_BG[material.color])}>
           <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 bg-ink/15" />
           <div className="flex items-center gap-4 pl-2">
             <div className="min-w-0 flex-1">
               <p className="t-foot">
-                {material.subject ?? kindLabel(material.kind)}, {material.pages.length} {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"}
+                {t(material.subject ?? kindLabel(material.kind))}, {material.kind === "pdf" || material.kind === "sample" ? t("{0} pages", material.pages.length) : t("{0} sections", material.pages.length)}
               </p>
               <h1 className="mt-1 text-balance break-words font-display text-[1.375rem] leading-tight">{material.title}</h1>
             </div>
@@ -219,65 +221,63 @@ export function MaterialView() {
           </div>
           {exam && (
             <p className="ml-2 mt-3 flex w-fit items-center gap-2 rounded-full bg-white/85 py-1 pl-2 pr-4 text-sm font-bold">
-              <Art name="calendar" size={24} /> {exam.title}: {countdownLabel(daysUntil(exam.date, today))}
+              <Art name="calendar" size={24} /> {exam.title}: {countdownLabel(daysUntil(exam.date, today), t)}
             </p>
           )}
           {material.source?.startsWith("http") && (
             <a href={material.source} target="_blank" rel="noreferrer" className="ml-2 mt-3 inline-block text-sm font-bold underline">
-              Open the original page
+              {t("Open the original page")}
             </a>
           )}
         </div>
         <Link href={`/teach?id=${material.id}`} className="group flex items-center gap-2 rounded-3xl bg-brand py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
           <Mascot pose="juggle" size={92} />
           <span className="min-w-0 flex-1">
-            <b className="t-title block">Teach Studdy</b>
-            <span className="text-sm">Studdy explains and gets one thing wrong. Catch it.</span>
+            <b className="t-title block">{t("Teach Studdy")}</b>
+            <span className="text-sm">{t("Studdy explains and gets one thing wrong. Catch it.")}</span>
           </span>
         </Link>
 
         <div className="flex flex-col gap-3">
           <LinkButton href={`/ask?id=${material.id}`} tone="white" className="w-full">
-            <IconChat size={20} /> Ask about this material
+            <IconChat size={20} />{" "}{t("Ask about this material")}
           </LinkButton>
           {weak.length > 0 && (
             <LinkButton href={`/practice?id=${material.id}&mode=weak`} tone="cherry" className="w-full">
-              <IconTarget size={20} /> Practise weak topics ({weak.length})
+              <IconTarget size={20} />{" "}{t("Practise weak topics ({0})", weak.length)}
             </LinkButton>
           )}
           {due.length > 0 && (
             <LinkButton href={`/practice?id=${material.id}&mode=due`} tone="grape" className="w-full">
-              <IconCalendar size={20} /> Review due ({due.length})
+              <IconCalendar size={20} />{" "}{t("Review due ({0})", due.length)}
             </LinkButton>
           )}
         </div>
 
         <details className="card group p-5" open>
           <summary className="t-head flex cursor-pointer list-none items-center gap-2">
-            <IconBook size={20} className="text-brand" /> Topic guide
-            <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm text-brand-deep">
-              {path.completed}/{path.total} done
-            </span>
+            <IconBook size={20} className="text-brand" />{" "}{t("Topic guide")}
+            <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm text-brand-deep">{t("{0}/{1} done", path.completed, path.total)}</span>
             <IconArrowRight size={18} className="ml-auto transition group-open:rotate-90" />
           </summary>
           <ol className="mt-3 flex flex-col">
-            {material.topics.map((t, i) => {
-              const p = progress.find((x) => x.topicId === t.id)!;
+            {material.topics.map((topic, i) => {
+              const p = progress.find((x) => x.topicId === topic.id)!;
               const last = i === material.topics.length - 1;
               return (
-                <li key={t.id} className="relative flex gap-3 pb-5 last:pb-0">
+                <li key={topic.id} className="relative flex gap-3 pb-5 last:pb-0">
                   {!last && <span aria-hidden="true" className="absolute bottom-0 left-[1.05rem] top-9 w-0.5 bg-line" />}
                   <span className={cx("relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold", TOPIC_DOT[p.status])}>{p.status === "strong" ? <IconCheck size={18} /> : i + 1}</span>
                   <div className="min-w-0 flex-1 pt-1">
-                    <p className="font-bold leading-snug">{t.title}</p>
-                    <p className="text-sm text-ink-soft">{p.score !== null ? `${TOPIC_WORD[p.status]}, ${p.score}/100` : TOPIC_WORD[p.status]}</p>
+                    <p className="font-bold leading-snug">{topic.title}</p>
+                    <p className="text-sm text-ink-soft">{p.score !== null ? `${t(TOPIC_WORD[p.status])}, ${p.score}/100` : t(TOPIC_WORD[p.status])}</p>
                     <div className="mt-1.5 flex gap-2">
-                      <button onClick={() => setSourcePage(t.pageStart)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
-                        <IconFile size={15} /> {unitLabel} {t.pageStart}
-                        {t.pageEnd !== t.pageStart ? `–${t.pageEnd}` : ""}
+                      <button onClick={() => setSourcePage(topic.pageStart)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
+                        <IconFile size={15} /> {unitLabel} {topic.pageStart}
+                        {topic.pageEnd !== topic.pageStart ? `–${topic.pageEnd}` : ""}
                       </button>
-                      <Link href={`/listen?id=${material.id}&topic=${t.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
-                        <IconHeadphones size={15} /> Listen
+                      <Link href={`/listen?id=${material.id}&topic=${topic.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
+                        <IconHeadphones size={15} />{" "}{t("Listen")}
                       </Link>
                     </div>
                   </div>
@@ -290,7 +290,7 @@ export function MaterialView() {
         <div className="w-fit max-w-full rounded-2xl bg-white/85 px-4 py-3">
           {confirmDelete ? (
             <>
-              <p className="text-sm font-semibold">Delete this material and all its answers? This can’t be undone.</p>
+              <p className="text-sm font-semibold">{t("Delete this material and all its answers? This can’t be undone.")}</p>
               <div className="mt-2 flex gap-2">
                 <Button
                   tone="cherry"
@@ -300,16 +300,16 @@ export function MaterialView() {
                     router.push("/home");
                   }}
                 >
-                  Delete
+                  {t("Delete")}
                 </Button>
                 <Button tone="white" size="sm" onClick={() => setConfirmDelete(false)}>
-                  Keep it
+                  {t("Keep it")}
                 </Button>
               </div>
             </>
           ) : (
             <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-soft hover:text-cherry-deep">
-              <IconTrash size={16} /> Delete material
+              <IconTrash size={16} />{" "}{t("Delete material")}
             </button>
           )}
         </div>
@@ -321,17 +321,17 @@ export function MaterialView() {
 }
 
 function WorldSign({ unit, index }: { unit: Unit; index: number }) {
+  const t = useT();
   return (
     <div className="relative max-w-[78%] text-center">
-      <p className={cx("relative z-10 mx-auto -mb-2 w-fit rounded-full px-4 py-1 t-foot text-ink", UNIT_TONE[index % UNIT_TONE.length])}>
-        World {unit.number}, {unit.nodes.filter((n) => n.state === "done").length}/{unit.nodes.length} done
-      </p>
+      <p className={cx("relative z-10 mx-auto -mb-2 w-fit rounded-full px-4 py-1 t-foot text-ink", UNIT_TONE[index % UNIT_TONE.length])}>{t("World {0}, {1}/{2} done", unit.number, unit.nodes.filter((n) => n.state === "done").length, unit.nodes.length)}</p>
       <h2 className="rounded-3xl bg-white px-5 pb-3 pt-4 t-head shadow-[var(--shadow-lift)]">{unit.title}</h2>
     </div>
   );
 }
 
 function PathButton({ node, level, unitIndex, open, onToggle }: { node: PathNode; level: number; unitIndex: number; open: boolean; onToggle: () => void }) {
+  const t = useT();
   const locked = node.state === "locked";
   const done = node.state === "done";
   const current = node.state === "current";
@@ -341,10 +341,10 @@ function PathButton({ node, level, unitIndex, open, onToggle }: { node: PathNode
   const ringPct = node.type === "topic" ? node.lessonsDone / LESSONS_PER_TOPIC : 0;
   const label =
     node.type === "topic"
-      ? `${node.topic.title}, ${locked ? "locked" : done ? "complete" : `lesson ${Math.min(node.lessonsDone + 1, LESSONS_PER_TOPIC)} of ${LESSONS_PER_TOPIC}`}`
+      ? `${node.topic.title}, ${locked ? t("Locked") : done ? t("Complete") : t("lesson {0} of {1}", Math.min(node.lessonsDone + 1, LESSONS_PER_TOPIC), LESSONS_PER_TOPIC)}`
       : node.type === "review"
-        ? `Unit ${node.unit} review, ${locked ? "locked" : done ? "complete" : "ready"}`
-        : `Final check, ${locked ? "locked" : done ? "complete" : "ready"}`;
+        ? t("Unit {0} review, {1}", node.unit, locked ? t("Locked") : done ? t("Complete") : "ready")
+        : t("Final check, {0}", locked ? t("Locked") : done ? t("Complete") : "ready");
 
   const icon = locked ? (
     <IconLock size={30} />
@@ -357,7 +357,7 @@ function PathButton({ node, level, unitIndex, open, onToggle }: { node: PathNode
   ) : (
     <span className="font-display text-[2rem] leading-none">{level}</span>
   );
-  const name = node.type === "topic" ? node.topic.title : node.type === "review" ? "World review" : "Final check";
+  const name = node.type === "topic" ? node.topic.title : node.type === "review" ? t("World review") : t("Final check");
 
   return (
     <div className="relative flex flex-col items-center">
@@ -382,7 +382,7 @@ function PathButton({ node, level, unitIndex, open, onToggle }: { node: PathNode
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          aria-label={`Level ${level}: ${label}`}
+          aria-label={t("Level {0}: {1}", level, label)}
           className={cx(
             "relative flex items-center justify-center rounded-full border-4 border-white transition hover:scale-105 active:translate-y-[6px] active:shadow-none!",
             big ? "h-22 w-22" : "h-19 w-19",
@@ -396,7 +396,7 @@ function PathButton({ node, level, unitIndex, open, onToggle }: { node: PathNode
         </button>
       </span>
       <span className={cx("absolute top-full w-max max-w-44 rounded-2xl px-3 py-1.5 text-center t-foot leading-tight", current ? "mt-4 bg-brand text-white shadow-[var(--shadow-lift)]" : locked ? "mt-2.5 bg-white/85 text-ink-soft" : "mt-2.5 bg-white text-ink")}>
-        {current && <b className="block t-head">{node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"}</b>}
+        {current && <b className="block t-head">{node.type === "topic" && node.lessonsDone > 0 ? t("Continue") : t("Start")}</b>}
         <span className="line-clamp-2">{name}</span>
       </span>
     </div>
@@ -430,6 +430,7 @@ function NodePopover({
   onSource: (page: number) => void;
   unitLabel: string;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -447,23 +448,23 @@ function NodePopover({
   const locked = node.state === "locked";
   const done = node.state === "done";
   const tone = done ? "bg-sun" : UNIT_TONE[unitIndex % UNIT_TONE.length];
-  const title = node.type === "topic" ? node.topic.title : node.type === "review" ? `Unit ${node.unit} review` : "Final check";
+  const title = node.type === "topic" ? node.topic.title : node.type === "review" ? t("Unit {0} review", node.unit) : t("Final check");
   const sub =
     node.type === "topic"
       ? done
-        ? "Complete! Practise again to keep it strong."
-        : `Lesson ${Math.min(node.lessonsDone + 1, LESSONS_PER_TOPIC)} of ${LESSONS_PER_TOPIC} · 4 questions`
+        ? t("Complete! Practise again to keep it strong.")
+        : t("Lesson {0} of {1} · 4 questions", Math.min(node.lessonsDone + 1, LESSONS_PER_TOPIC), LESSONS_PER_TOPIC)
       : node.type === "review"
-        ? "Mixed questions from every topic in this unit"
-        : "Questions from every topic in this material";
+        ? t("Mixed questions from every topic in this unit")
+        : t("Questions from every topic in this material");
 
   return (
     <div ref={ref} role="dialog" aria-label={title} className={cx("absolute left-1/2 z-30 w-[min(20rem,calc(100vw-2.5rem))] -translate-x-1/2", above ? "bottom-full -mb-4" : "top-full -mt-2")}>
       <div className="relative animate-pop rounded-3xl bg-white p-5 shadow-[var(--shadow-lift)]">
-        <p className={cx("mb-2 w-fit rounded-full px-3 py-0.5 t-foot text-ink", locked ? "bg-ink/10" : tone)}>Level {level}</p>
+        <p className={cx("mb-2 w-fit rounded-full px-3 py-0.5 t-foot text-ink", locked ? "bg-ink/10" : tone)}>{t("Level {0}", level)}</p>
         <p className="t-title">{title}</p>
         <p className={cx("relative mt-0.5 text-sm font-semibold", "text-ink-soft")}>
-          {locked ? (node.type === "topic" ? "Start the topic before this one to unlock it." : "Start every level below to unlock this.") : sub}
+          {locked ? (node.type === "topic" ? t("Start the topic before this one to unlock it.") : t("Start every level below to unlock this.")) : sub}
         </p>
         {node.type === "topic" && (
           <p className="relative mt-2 flex flex-wrap items-center gap-1.5">
@@ -472,26 +473,26 @@ function NodePopover({
               onClick={() => onSource(node.topic.pageStart)}
               className="inline-flex items-center gap-1 rounded-full bg-paper px-2 py-0.5 text-xs font-bold text-ink hover:bg-white"
             >
-              <IconFile size={13} /> Read {unitLabel} {node.topic.pageStart}
+              <IconFile size={13} />{" "}{t("Read")}{" "}{unitLabel} {node.topic.pageStart}
               {node.topic.pageEnd !== node.topic.pageStart ? `–${node.topic.pageEnd}` : ""}
             </button>
           </p>
         )}
         {locked ? (
-          <span className={buttonClass("white", "md", "pointer-events-none relative mt-3 w-full opacity-60")}>Locked</span>
+          <span className={buttonClass("white", "md", "pointer-events-none relative mt-3 w-full opacity-60")}>{t("Locked")}</span>
         ) : example ? (
-          <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2 text-sm font-bold">This is only an example.</p>
+          <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2 text-sm font-bold">{t("This is only an example.")}</p>
         ) : (
           <div className="relative mt-3 flex gap-2">
             <Link href={href} className={buttonClass("brand", "md", "flex-1")}>
-              {unread ? "Read or listen first" : done ? "Practise again" : node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"}
-              {!unread && ` +${nodeXp(node)} XP`}
+              {unread ? t("Read or listen first") : done ? t("Practise again") : node.type === "topic" && node.lessonsDone > 0 ? t("Continue") : t("Start")}
+              {!unread && t(" +{0} XP", nodeXp(node))}
             </Link>
             {node.type === "topic" && !unread && (
               <Link
                 href={`/listen?id=${materialId}&topic=${node.topic.id}`}
-                aria-label={`Listen to ${node.topic.title}`}
-                title="Listen instead of reading"
+                aria-label={t("Listen to {0}", node.topic.title)}
+                title={t("Listen instead of reading")}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition active:scale-90"
               >
                 <IconHeadphones size={22} />
