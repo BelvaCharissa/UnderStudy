@@ -55,11 +55,15 @@ export async function runObject<T>(opts: {
   temperature?: number;
   timeoutMs?: number;
   reasoning?: "none" | "low" | "medium" | "high";
+  /** Try the quick Lite models first: for translations and live conversation, where waiting hurts more than nuance helps. */
+  fast?: boolean;
 }): Promise<{ data: T; model: string }> {
   const all = google ? GOOGLE_MODELS : GATEWAY_MODELS;
   const now = Date.now();
   const available = all.filter((m) => (cooling.get(m) ?? 0) < now);
-  const models = available.length ? available : all;
+  const usable = available.length ? available : all;
+  const isLite = (m: string) => m.includes("lite");
+  const models = opts.fast ? [...usable.filter(isLite), ...usable.filter((m) => !isLite(m))] : usable;
   const controller = new AbortController();
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? 40_000);
 
@@ -91,7 +95,7 @@ export async function runObject<T>(opts: {
       const id = models[next++];
       running++;
       clearTimeout(hedgeTimer);
-      hedgeTimer = setTimeout(launch, HEDGE_AFTER_MS);
+      hedgeTimer = setTimeout(launch, opts.fast ? HEDGE_AFTER_MS / 2 : HEDGE_AFTER_MS);
       attempt(id).then(
         (r) => {
           if (done) return;

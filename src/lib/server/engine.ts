@@ -115,6 +115,7 @@ Question types to use, spread across the set: ${typeList}.
 - apply: give a small new example and ask the learner to apply an idea from the material.
 Difficulty: ${input.difficulty} (easy = one idea; medium = connect two ideas; hard = reasoning across several ideas).
 Do not ask for definitions to be recited, page numbers, or trivia.
+The learner sees only the question, so it must make sense on its own: never mention "the material", slides, diagrams, figures or tables.
 Write the prompt, referenceAnswer and rubric in ${lang(input.language)}.
 The citation quote must be copied word for word from the material below, in the material's own language, at most 40 words, and must support the answer.
 ${input.avoid.length ? `Do not repeat these earlier questions:\n- ${input.avoid.slice(-12).join("\n- ")}` : ""}
@@ -295,6 +296,7 @@ export async function translate(input: { texts: string[]; language: string }): P
   if (!aiEnabled || input.texts.length === 0) return { data: input.texts, demo: !aiEnabled };
   const { data, model } = await runObject({
     schema: TranslateSchema,
+    fast: true,
     temperature: 0,
     system: "You translate study-app text faithfully. Keep quoted statements, formulas and technical terms accurate.",
     prompt: `Translate each item into ${lang(input.language)}. Return the same number of items in the same order.\n\n${JSON.stringify(input.texts)}`,
@@ -457,6 +459,7 @@ export async function callReply(input: CallInput): Promise<EngineResult<CallRepl
   if (!aiEnabled) return { data: mock.callReply(input.pages, answered), demo: true };
   const { data, model } = await runObject({
     schema: CallSchema,
+    fast: true,
     temperature: 0.6,
     system: `You are Studdy, a warm and curious study buddy giving the learner a short spoken exam on the phone. You know ONLY the material given and never use outside knowledge. ${SPEECH_NOTE}`,
     prompt: `Topic: ${input.topic.title}
