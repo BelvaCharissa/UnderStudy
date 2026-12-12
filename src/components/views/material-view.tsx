@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useMaterial, useMaterials, useProgress } from "@/lib/hooks";
+import { useMaterial, useProgress } from "@/lib/hooks";
 import { deleteMaterial, updateProfile, useStore } from "@/lib/store";
 import { isDue } from "@/lib/mastery";
 import { buildPath, LESSONS_PER_TOPIC, needsReading, nodeHref, nodeXp, type PathNode, type Unit } from "@/lib/path";
@@ -13,9 +13,10 @@ import { dayKey } from "@/lib/gamification";
 import { Loading } from "@/components/shell";
 import { Mascot } from "@/components/mascot";
 import { Art } from "@/components/art";
+import { BookTabs } from "@/components/book-tabs";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
-import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
 import { useT } from "@/lib/i18n";
 
 /** Horizontal offsets (in % of the map width) that make the climb wind left and right. */
@@ -55,7 +56,6 @@ export function MaterialView() {
   const sessions = useStore((s) => s.sessions);
   const exams = useStore((s) => s.profile.exams);
   const lastMaterialId = useStore((s) => s.profile.lastMaterialId);
-  const materials = useMaterials();
   const [open, setOpen] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [sourcePage, setSourcePage] = useState<number | null>(null);
@@ -112,33 +112,7 @@ export function MaterialView() {
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-3 py-3 sm:px-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-6">
       <div className="min-w-0">
         {/* the learner's books, always in reach */}
-        <nav aria-label={t("Your books")} className="mb-3 flex gap-3 overflow-x-auto px-1 pb-2 pt-1 scrollbar-none">
-          {[material, ...materials.filter((m) => m.id !== material.id)].map((m) => {
-            const on = m.id === material.id;
-            return (
-              <Link
-                key={m.id}
-                href={`/material?id=${m.id}`}
-                aria-current={on ? "page" : undefined}
-                className={cx(
-                  "flex min-h-15 max-w-64 shrink-0 items-center gap-3 rounded-2xl py-2 pl-3 pr-5 transition active:scale-95",
-                  on ? cx(CARD_BG[m.color], "text-ink shadow-[var(--shadow-lift)] ring-4 ring-white") : "bg-white text-ink-soft shadow-[var(--shadow-soft)] hover:-translate-y-0.5 hover:text-ink",
-                )}
-              >
-                <span className={cx("relative h-10 w-8 shrink-0 rounded-l-[3px] rounded-r-lg", on ? "bg-white/75" : CARD_BG[m.color])} aria-hidden="true">
-                  <span className="absolute inset-y-0 left-0 w-1.5 rounded-l-[3px] bg-ink/20" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[1.0625rem] font-extrabold leading-tight">{m.title}</span>
-                  <span className="block truncate text-xs font-bold opacity-80">{t("{0} topics", m.topics.length)}</span>
-                </span>
-              </Link>
-            );
-          })}
-          <Link href="/add" className="flex min-h-15 shrink-0 items-center gap-2 rounded-2xl bg-white/60 px-5 font-bold text-brand transition hover:bg-white active:scale-95">
-            <IconPlus size={20} />{" "}{t("Add")}
-          </Link>
-        </nav>
+        <BookTabs active={material} href={(id) => `/material?id=${id}`} />
 
         {path.completed === 0 && sessions.every((x) => x.materialId !== material.id) && !example && (
           <button onClick={() => setExample(true)} className="mb-1 flex min-h-11 items-center gap-2 rounded-full bg-white/80 px-4 text-sm font-bold text-brand transition hover:bg-white active:scale-95">
@@ -230,15 +204,17 @@ export function MaterialView() {
             </a>
           )}
         </div>
-        <Link href={`/call?id=${material.id}`} className="call-sky flex items-center gap-2 rounded-3xl py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
-          <Mascot pose="wave" size={92} />
-          <span className="min-w-0 flex-1">
-            <b className="t-title block">{t("Let Studdy call you")}</b>
-            <span className="text-sm">{t("A spoken exam. Just answer the phone and talk.")}</span>
+        <Link href={`/call?id=${material.id}`} className="call-sky flex min-h-27 items-center gap-2 rounded-3xl py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
+          <span className="relative">
+            <Mascot pose="wave" size={92} />
+            <Art name="phone" size={34} className="absolute -right-1 bottom-0 animate-wiggle" />
           </span>
-          <Art name="phone" size={48} className="animate-wiggle" />
+          <span className="min-w-0 flex-1">
+            <b className="t-title block">{t("Studdy calls")}</b>
+            <span className="text-sm">{t("A spoken exam. Pick up and explain it out loud.")}</span>
+          </span>
         </Link>
-        <Link href={`/teach?id=${material.id}`} className="group flex items-center gap-2 rounded-3xl bg-brand py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
+        <Link href={`/teach?id=${material.id}`} className="group flex min-h-27 items-center gap-2 rounded-3xl bg-brand py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
           <Mascot pose="juggle" size={92} />
           <span className="min-w-0 flex-1">
             <b className="t-title block">{t("Teach Studdy")}</b>

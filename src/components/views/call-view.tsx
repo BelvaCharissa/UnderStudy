@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { CALL_PREFIX, xpForAnswer } from "@/lib/gamification";
-import { useMaterial, useMaterials, useProgress, useSuggestedMaterial } from "@/lib/hooks";
+import { useMaterial, useProgress, useSuggestedMaterial } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { playSound } from "@/lib/sound";
 import { speakLine, stopSpeaking, useDictation } from "@/lib/speech";
@@ -13,6 +13,7 @@ import { addAnswer, uid, useStore } from "@/lib/store";
 import { pickTopic, topicPages } from "@/lib/topics";
 import type { CallLine, CallReply, Grade, Material, Topic } from "@/lib/types";
 import { Art } from "../art";
+import { BookTabs } from "../book-tabs";
 import { IconCheckCircle, IconFile, IconKeyboard, IconMic, IconPhone } from "../icons";
 import { Mascot, type Pose } from "../mascot";
 import { Loading } from "../shell";
@@ -49,11 +50,10 @@ export function CallView() {
 /** Choose a book and a topic first; the phone rings after that. */
 function PickTopic({ material }: { material: Material }) {
   const t = useT();
-  const books = useMaterials();
   const progress = useProgress(material);
   const suggested = pickTopic(material, progress, null);
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 pb-10 pt-5 sm:px-8 lg:pt-10">
+    <div className="mx-auto w-full max-w-4xl px-5 pb-10 pt-5 sm:px-8 lg:pt-10">
       <div className="flex items-center gap-4">
         <Mascot cycle={["wave", "dance"]} size={150} priority className="max-sm:h-28! max-sm:w-28!" />
         <div className="min-w-0">
@@ -62,20 +62,11 @@ function PickTopic({ material }: { material: Material }) {
         </div>
       </div>
 
-      <nav aria-label={t("Your books")} className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none">
-        {[material, ...books.filter((b) => b.id !== material.id)].map((book) => (
-          <Link
-            key={book.id}
-            href={`/call?id=${book.id}`}
-            aria-current={book.id === material.id ? "page" : undefined}
-            className={cx("flex min-h-11 max-w-64 shrink-0 items-center rounded-full px-4 text-sm font-bold transition active:scale-95", book.id === material.id ? "bg-brand text-white" : "bg-white/90 text-ink-soft hover:bg-white hover:text-ink")}
-          >
-            <span className="truncate">{book.title}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="mt-5">
+        <BookTabs active={material} href={(id) => `/call?id=${id}`} />
+      </div>
 
-      <ul className="mt-4 flex flex-col gap-3">
+      <ul className="flex flex-col gap-3">
         {material.topics.map((topic) => {
           const status = progress.find((p) => p.topicId === topic.id)?.status ?? "new";
           return (
