@@ -14,6 +14,7 @@ const STEPS: { target?: string; pose: Pose; title: string; body: string }[] = [
   { target: "shelf", pose: "papers", title: "Your bookshelf", body: "Every material is a book. Tap one to open it, or tap a ready-made book to add it." },
   { target: "nav-add", pose: "highlight", title: "Add your own material", body: "A PDF, a photo of your notes, text or a web page. Studdy turns it into topics for you." },
   { target: "nav-learn", pose: "stones", title: "Climb the map", body: "Each topic is a level. Start at the bottom and work your way up. Teach Studdy is here too: find the one thing Studdy gets wrong." },
+  { target: "nav-call", pose: "dance", title: "Studdy calls", body: "Pick up for a spoken exam. Studdy listens and asks about exactly what you missed." },
   { target: "nav-plan", pose: "calendar", title: "Plan for your exam", body: "Add an exam date and see what to study each day." },
   { target: "bell", pose: "detective", title: "Never miss a review", body: "The bell rings when an exam is close or a topic needs work again." },
   { target: "nav-settings", pose: "trophy", title: "Make it yours", body: "Change the language, sounds and text size here. You can also replay this tour." },

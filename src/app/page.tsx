@@ -17,6 +17,13 @@ const FEATURES: { pose: Pose; blob: string; title: string; body: string; points:
     points: ["PDF slides and handouts", "Photos of handwritten notes", "Pasted text or a web page"],
   },
   {
+    pose: "wave",
+    blob: "bg-[#b9c8ff]",
+    title: "Studdy calls you for a spoken exam",
+    body: "Pick up and explain the topic out loud. Studdy listens, reacts to what you said and asks about exactly what you missed.",
+    points: ["Hands-free, like a real phone call", "Every follow-up question comes from your last answer", "Hang up and get a report with proof from your notes"],
+  },
+  {
     pose: "highlight",
     blob: "bg-[#c9f0d3]",
     title: "Feedback that shows you the exact line",

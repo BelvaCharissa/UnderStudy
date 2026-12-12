@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useMaterial, useProgress } from "@/lib/hooks";
 import { addAnswer, uid, useStore } from "@/lib/store";
 import { useDictation } from "@/lib/speech";
+import { pickTopic, topicPages } from "@/lib/topics";
 import { TEACH_PREFIX, xpForAnswer } from "@/lib/gamification";
 import type { Grade, Material, Slip, Topic } from "@/lib/types";
 import { Loading } from "@/components/shell";
@@ -32,10 +33,7 @@ export function TeachView() {
         <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
-  // Without a topic in the link, start with the one that needs the most help.
-  const order = { weak: 0, learning: 1, strong: 2, new: 3 };
-  const weakest = [...progress].sort((a, b) => order[a.status] - order[b.status])[0];
-  const topic = material.topics.find((t) => t.id === params.get("topic")) ?? material.topics.find((t) => t.id === weakest?.topicId) ?? material.topics[0];
+  const topic = pickTopic(material, progress, params.get("topic"));
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pb-10 pt-5 sm:px-8 lg:pt-8">
       <Link href={`/material?id=${material.id}`} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-white/85 px-4 font-bold text-ink-soft hover:text-ink">
@@ -74,9 +72,8 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
   const started = useRef(false);
   const dict = useDictation(language, (t) => setText((v) => (v ? v + " " : "") + t));
 
-  const inTopic = material.pages.filter((p) => p.n >= topic.pageStart && p.n <= topic.pageEnd && p.text.trim());
-  const pages = inTopic.length ? inTopic : material.pages.slice(0, 3);
-  const unit = material.kind === "pdf" || material.kind === "sample" ? "p." : "§";
+  const pages = topicPages(material, topic);
+  const unit = material.kind === "pdf" || material.kind === "sample" ? t("p.") : "§";
 
   async function start() {
     setPhase("loading");

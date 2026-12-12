@@ -9,7 +9,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Art } from "./art";
-import { IconLanguage, IconLogout } from "./icons";
+import { IconLanguage, IconLogout, IconPhone } from "./icons";
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
 import { Scene } from "./scene";
@@ -135,11 +135,11 @@ function Chrome({ children }: { children: ReactNode }) {
       <SettingsEffect />
       <BookTranslator />
       {path !== "/onboarding" && <Tour onOpenChange={setTouring} />}
-      <NotificationToast paused={touring || focus} />
+      <NotificationToast paused={touring || focus || path === "/call"} />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">
         {t("Skip to content")}
       </a>
-      <Scene name={path === "/material" || path === "/teach" ? "sky" : focus || path.startsWith("/listen") ? "room" : "meadow"} />
+      <Scene name={path === "/material" || path === "/teach" ? "sky" : focus || path === "/call" || path.startsWith("/listen") ? "room" : "meadow"} />
       <div className="flex min-h-dvh">
         {!focus && (
           <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-white/45 px-4 py-6 backdrop-blur-md lg:flex">
@@ -148,12 +148,22 @@ function Chrome({ children }: { children: ReactNode }) {
               <NotificationBell />
             </div>
             <nav aria-label={t("Main")} className="flex flex-col gap-1.5">
-              {nav.map((n) => (
+              <Link
+                href="/call"
+                data-tour="nav-call"
+                aria-current={path === "/call" ? "page" : undefined}
+                className="call-sky group t-head order-2 my-1.5 flex min-h-14 items-center gap-3 rounded-2xl px-2.5 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                <CallIcon />
+                {t("Studdy calls")}
+              </Link>
+              {nav.map((n, i) => (
                 <Link
                   key={n.key}
                   href={n.href}
                   data-tour={`nav-${n.key}`}
                   aria-current={isActive(n.match) ? "page" : undefined}
+                  style={{ order: i < 2 ? 1 : 3 }}
                   className={cx(
                     "group t-head flex min-h-13 items-center gap-3 rounded-2xl px-2.5 transition active:scale-[0.97]",
                     isActive(n.match) ? "bg-white text-brand-deep shadow-[var(--shadow-soft)]" : "text-ink hover:bg-white/60",
@@ -204,12 +214,17 @@ function Chrome({ children }: { children: ReactNode }) {
       {!focus && (
         <nav aria-label={t("Main")} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-white/70 px-2 shadow-[var(--shadow-lift)] backdrop-blur-md lg:hidden">
           <div className="flex h-16 items-center justify-between">
-            {nav.map((n) => (
+            <Link href="/call" data-tour="nav-call" className="order-2 flex h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1 text-[0.6875rem] font-bold text-brand-deep transition active:scale-90">
+              <CallIcon className="-mt-7 h-13! w-13! ring-4 ring-white" />
+              {t("Call")}
+            </Link>
+            {nav.map((n, i) => (
               <Link
                 key={n.key}
                 href={n.href}
                 data-tour={`nav-${n.key}`}
                 aria-current={isActive(n.match) ? "page" : undefined}
+                style={{ order: i < 2 ? 1 : 3 }}
                 className={cx("flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-bold transition active:scale-90", isActive(n.match) ? "text-brand-deep" : "text-ink-soft")}
               >
                 <Art name={n.art} size={34} className={cx("transition duration-200", isActive(n.match) ? "-translate-y-1 scale-120" : "opacity-85")} />
@@ -220,6 +235,15 @@ function Chrome({ children }: { children: ReactNode }) {
         </nav>
       )}
     </>
+  );
+}
+
+/** The green phone that opens "Studdy calls". */
+function CallIcon({ className = "" }: { className?: string }) {
+  return (
+    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-leaf-deep text-white shadow-[var(--shadow-soft)]", className)}>
+      <IconPhone size={22} className="animate-wiggle" />
+    </span>
   );
 }
 
