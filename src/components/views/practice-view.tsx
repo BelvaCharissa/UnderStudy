@@ -90,7 +90,7 @@ export function PracticeView() {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
         <Mascot mood="hmm" size={110} />
-        <p className="font-display text-2xl font-bold">We can’t find that material</p>
+        <p className="t-title">We can’t find that material</p>
         <LinkButton href="/home">Back home</LinkButton>
       </div>
     );
@@ -341,8 +341,8 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
     return (
       <Frame material={material} progressValue={0}>
         <div className="flex flex-col items-center gap-4 py-16 text-center">
-          <Mascot mood="cheer" size={120} />
-          <p className="font-display text-2xl font-bold">{mode === "weak" ? "No weak topics right now" : "Nothing due right now"}</p>
+          <Mascot pose="trophy" size={190} />
+          <p className="t-title">{mode === "weak" ? "No weak topics right now" : "Nothing due right now"}</p>
           <p className="text-ink-soft">Nice. Practise everything to keep it that way.</p>
           <LinkButton href={`/practice?id=${material.id}&mode=all`}>Practise all topics</LinkButton>
         </div>
@@ -367,8 +367,8 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
 
           {(phase === "loading" || !current) && phase !== "error" && (
             <Card className="flex flex-col items-center gap-3 py-14 text-center" role="status">
-              <Mascot mood="think" size={110} className="animate-bob" />
-              <p className="font-display text-xl font-bold">Writing a question about “{topic.title}”…</p>
+              <Mascot cycle={["think", "run"]} size={170} />
+              <p className="t-title">Writing a question about “{topic.title}”…</p>
               <p className="text-sm text-ink-soft">Using only {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"} {topic.pageStart}–{topic.pageEnd} of your material</p>
             </Card>
           )}
@@ -376,7 +376,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
           {phase === "error" && (
             <Card className="flex flex-col items-center gap-4 py-12 text-center" role="alert">
               <Mascot mood="hmm" size={100} />
-              <p className="font-display text-xl font-bold">{error}</p>
+              <p className="t-title">{error}</p>
               <Button onClick={() => load(index)}>
                 <IconRefresh size={20} /> Try again
               </Button>
@@ -422,7 +422,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                     disabled={phase === "grading"}
                     rows={6}
                     placeholder={`Type or speak your answer in ${getLanguage(current.language).native}…`}
-                    className="prose-read w-full resize-y rounded-2xl bg-cream p-4 text-[1.05rem] leading-relaxed outline-none ring-grape focus:ring-2"
+                    className="prose-read w-full resize-y field p-4 text-[1.05rem] leading-relaxed"
                   />
                   {dict.error && <p className="mt-2 text-sm font-semibold text-cherry-deep">{dict.error}</p>}
                   {error && phase === "answer" && (
@@ -466,12 +466,12 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
 function Frame({ material, progressValue, counter, children }: { material: Material; progressValue: number; counter?: string; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
-      <div className="sticky top-0 z-30 bg-cream/95 backdrop-blur">
+      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link
             href={`/material?id=${material.id}`}
             aria-label="End practice and go back"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-[var(--shadow-soft)] hover:bg-paper"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-[var(--shadow-soft)] transition hover:bg-paper active:scale-90"
           >
             <IconClose />
           </Link>
@@ -501,13 +501,13 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
       <Card className={cx("flex flex-col gap-5 p-6 sm:flex-row sm:items-center animate-pop", tone)}>
         <div className="flex items-center gap-4">
           <ScoreRing score={s} />
-          <Mascot mood={mood} size={92} className="sm:hidden" />
+          <Mascot mood={mood} size={110} className="sm:hidden" />
         </div>
         <div className="flex-1">
-          <p className="font-display text-2xl font-bold">{headline}</p>
+          <p className="t-title">{headline}</p>
           <p className="prose-read mt-1 leading-relaxed">{grade.explanation}</p>
         </div>
-        <Mascot mood={mood} size={110} className="hidden shrink-0 sm:block" />
+        <Mascot pose={s >= 80 ? "trophy" : s >= 50 ? "hero" : "dizzy"} size={150} className="hidden shrink-0 sm:block" />
       </Card>
 
       {change && (
@@ -523,7 +523,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
       <div className={cx("grid gap-4", grade.right.length > 0 && grade.missing.length > 0 && "md:grid-cols-2")}>
         {grade.right.length > 0 && (
           <Card>
-            <p className="mb-2 flex items-center gap-2 font-display text-lg font-bold text-leaf-deep">
+            <p className="mb-2 flex items-center gap-2 t-head text-leaf-deep">
               <IconCheckCircle /> What you got right
             </p>
             <ul className="space-y-1.5">
@@ -537,7 +537,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         )}
         {grade.missing.length > 0 && (
           <Card>
-            <p className="mb-2 flex items-center gap-2 font-display text-lg font-bold text-cherry-deep">
+            <p className="mb-2 flex items-center gap-2 t-head text-cherry-deep">
               <IconAlert /> {result.skipped ? "Key points" : "What was missing"}
             </p>
             <ul className="space-y-1.5">
@@ -570,7 +570,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         <details className="rounded-2xl bg-white p-4 shadow-[var(--shadow-soft)]">
           <summary className="cursor-pointer font-bold">Compare with a model answer</summary>
           <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
-            <div className="rounded-xl bg-cream p-3">
+            <div className="rounded-xl bg-paper p-3">
               <p className="mb-1 font-bold text-ink-soft">You wrote</p>
               <p className="whitespace-pre-wrap">{result.answer}</p>
             </div>
@@ -606,7 +606,7 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
             key={t.id}
             className={cx(
               "rounded-2xl p-3 transition",
-              t.id === focusTopicId ? "bg-orange-soft" : "bg-cream",
+              t.id === focusTopicId ? "bg-brand-soft" : "",
               changed.has(t.id) && "ring-2 ring-grape",
             )}
           >
@@ -625,7 +625,7 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
     <>
       <aside className="hidden lg:block" aria-label="Your topics, updated live">
         <Card className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto p-4">
-          <p className="font-display text-lg font-bold">Your topics</p>
+          <p className="t-head">Your topics</p>
           <p className="mb-3 text-sm text-ink-soft">
             {weak.length ? `${weak.length} weak right now` : "No weak topics right now"} · updates as you answer
           </p>
@@ -671,7 +671,6 @@ function Summary({
   const [stamp] = useState(() => Date.now());
   const avg = results.length ? Math.round(results.reduce((a, r) => a + r.grade.score, 0) / results.length) : 0;
   const weak = progress.filter((p) => p.status === "weak");
-  const mood = avg >= 80 ? "cheer" : avg >= 50 ? "happy" : "hmm";
   const earned = results.reduce((a, r) => a + xpForAnswer(r.grade.score), 0) + SESSION_BONUS;
   const nowXp = totalXp(answers, sessions);
   const before = levelInfo(startXp);
@@ -687,9 +686,9 @@ function Summary({
 
   return (
     <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 px-4 py-8 sm:px-6 md:grid-cols-2">
-      <div className="flex flex-col items-center gap-3 rounded-[2rem] bg-white p-6 text-center shadow-[var(--shadow-soft)] animate-pop md:col-span-2">
-        <Mascot mood={mood} size={130} priority />
-        <h1 className="font-display text-3xl font-bold text-orange-deep">{heading}</h1>
+      <div className="flex flex-col items-center gap-3 card p-6 text-center animate-pop md:col-span-2">
+        <Mascot pose={avg >= 80 ? "trophy" : avg >= 50 ? "jump" : "hero"} size={210} priority />
+        <h1 className="t-large">{heading}</h1>
         <p className="text-ink-soft">
           {avg >= 80 ? "You really understand this." : avg >= 50 ? "Solid progress." : "Good effort — now we know what to work on."}
         </p>
@@ -701,7 +700,7 @@ function Summary({
       </div>
 
       <div className={cx("rounded-3xl p-5", levelUp ? "bg-grape-deep text-white" : "border-2 border-line bg-white")}>
-        <p className="font-display text-lg font-bold">{levelUp ? `Level up! You’re now level ${after.level}` : `Level ${after.level}`}</p>
+        <p className="t-head">{levelUp ? `Level up! You’re now level ${after.level}` : `Level ${after.level}`}</p>
         <div className={cx("mt-3 h-4 overflow-hidden rounded-full", levelUp ? "bg-white/25" : "bg-ink/10")}>
           <div className={cx("h-full rounded-full transition-all duration-700", levelUp ? "bg-sun" : "bg-grape")} style={{ width: `${Math.round(after.progress * 100)}%` }} />
         </div>
@@ -710,8 +709,8 @@ function Summary({
         </p>
       </div>
 
-      <div className="rounded-3xl border-2 border-line bg-white p-5">
-        <p className="mb-2 font-display text-lg font-bold">{changes.length ? "What changed" : "This session"}</p>
+      <div className="card p-5">
+        <p className="mb-2 t-head">{changes.length ? "What changed" : "This session"}</p>
         {changes.length > 0 ? (
           <ul className="space-y-2">
             {changes.map((c) => (
@@ -755,7 +754,7 @@ function SummaryStat({ label, value, tone }: { label: string; value: string; ton
   return (
     <div className={cx("rounded-2xl border-2 px-2 py-2.5", tone)}>
       <p className="text-[0.7rem] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
-      <p className="font-display text-2xl font-bold">{value}</p>
+      <p className="t-title">{value}</p>
     </div>
   );
 }

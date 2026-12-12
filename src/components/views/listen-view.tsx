@@ -121,17 +121,17 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
         </div>
 
         {/* player */}
-        <section className="rounded-2xl border-2 border-line bg-white p-4 sm:p-5" aria-label="Audio player">
-          <div className="flex items-start gap-4">
+        <section className="card p-4 sm:p-5" aria-label="Audio player">
+          <div className="flex items-center gap-4">
             <div className="relative shrink-0">
               <span className="absolute inset-0 m-auto h-20 w-20 rounded-full bg-sky-soft sm:h-28 sm:w-28" aria-hidden="true" />
-              <Mascot mood={loading ? "think" : narrator.playing ? "cheer" : "happy"} size={112} priority className={cx("relative max-sm:h-20! max-sm:w-20!", narrator.playing && "animate-bob")} />
+              <Mascot pose={loading ? "think" : narrator.playing ? "dance" : "wave"} size={168} priority className="max-sm:h-24! max-sm:w-24!" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-sky-deep">
+              <p className="inline-flex items-center gap-1.5 t-foot text-brand">
                 <IconHeadphones size={16} /> Listen · Topic {index + 1} of {material.topics.length}
               </p>
-              <h1 className="mt-1 font-display text-2xl leading-tight sm:text-3xl">{topic.title}</h1>
+              <h1 className="mt-1 t-large max-sm:text-2xl">{topic.title}</h1>
               <p className="mt-1 text-sm text-ink-soft">
                 {material.title} · about {minutes} min
               </p>
@@ -153,7 +153,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
           />
 
           <div className="mt-4 h-3 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Listening progress">
-            <div className="h-full rounded-full bg-sky transition-all duration-500" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -162,7 +162,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                 onClick={() => narrator.jump(narrator.index - 1)}
                 disabled={!segments.length}
                 aria-label="Previous sentence"
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-line text-ink-soft hover:bg-paper disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink-soft transition hover:bg-brand-soft active:scale-90 disabled:opacity-40"
               >
                 <IconPrev size={20} />
               </button>
@@ -170,7 +170,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                 onClick={() => (narrator.playing ? narrator.pause() : narrator.play())}
                 disabled={!segments.length || !narrator.supported}
                 aria-label={narrator.playing ? "Pause" : "Play"}
-                className="flex h-16 w-16 items-center justify-center rounded-full bg-sky text-white shadow-[0_5px_0_var(--color-sky-deep)] transition active:translate-y-[4px] active:shadow-none disabled:opacity-50"
+                className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-lift)] transition hover:scale-105 active:scale-90 disabled:opacity-50"
               >
                 {narrator.playing ? <IconPause size={28} /> : <IconPlay size={28} />}
               </button>
@@ -178,7 +178,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                 onClick={() => narrator.jump(narrator.index + 1)}
                 disabled={!segments.length}
                 aria-label="Next sentence"
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-line text-ink-soft hover:bg-paper disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink-soft transition hover:bg-brand-soft active:scale-90 disabled:opacity-40"
               >
                 <IconNext size={20} />
               </button>
@@ -204,14 +204,14 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
         </section>
 
         {/* transcript */}
-        <section className="mt-4 rounded-2xl border-2 border-line bg-white p-4 sm:p-5" aria-label="Transcript">
+        <section className="mt-4 card p-4 sm:p-5" aria-label="Transcript">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg">Transcript</h2>
+            <h2 className="t-head">Transcript</h2>
             <span className="text-xs font-bold text-ink-faint">Tap a sentence to start there</span>
           </div>
           {mode === "explain" && loading && (
             <div className="flex flex-col items-center gap-2 py-10 text-center" role="status">
-              <Mascot mood="think" size={90} className="animate-bob" />
+              <Mascot pose="juggle" size={130} />
               <p className="font-bold">Studdy is preparing an explanation of “{topic.title}”…</p>
               <p className="text-sm text-ink-soft">Using only {unit} {topic.pageStart}–{topic.pageEnd} of your material</p>
             </div>
@@ -238,7 +238,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                 const part = mode === "explain" ? parts?.[g.group] : undefined;
                 const page = mode === "explain" ? part?.citation.page : pages[g.group]?.n;
                 return (
-                  <div key={g.group} className="rounded-xl bg-paper p-3">
+                  <div key={g.group}>
                     <p className="prose-read leading-relaxed">
                       {g.items.map(({ seg, i }) => (
                         <span
@@ -257,7 +257,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                     {page !== undefined && (
                       <button
                         onClick={() => setSourcePage(page)}
-                        className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-sky-deep hover:bg-sky-soft"
+                        className="mt-1 inline-flex items-center gap-1 rounded-full bg-sky-soft px-2.5 py-1 text-xs font-bold text-sky-deep hover:bg-sky-soft"
                       >
                         {part?.citation.verified ? <IconCheckCircle size={14} className="text-leaf-deep" /> : <IconFile size={14} />}
                         {unit} {page}
@@ -273,8 +273,8 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
       </div>
 
       <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-2xl border-2 border-line bg-white p-4">
-          <p className="font-display text-lg">Ready to check?</p>
+        <div className="card p-4">
+          <p className="t-head">Ready to check?</p>
           <p className="mt-1 text-sm text-ink-soft">Listening helps, but answering questions is how it sticks.</p>
           <div className="mt-2">
             <StatusChip status={status} />
@@ -284,19 +284,19 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
           </LinkButton>
         </div>
         {next && (
-          <Link href={`/listen?id=${material.id}&topic=${next.id}`} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-4 hover:bg-paper">
+          <Link href={`/listen?id=${material.id}&topic=${next.id}`} className="flex items-center gap-3 card p-4 hover:bg-paper">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-soft text-sky-deep">
               <IconHeadphones size={22} />
             </span>
             <span className="min-w-0">
-              <span className="block text-xs font-extrabold uppercase tracking-widest text-ink-faint">Up next</span>
+              <span className="block t-foot text-ink-soft">Up next</span>
               <span className="block truncate font-bold">{next.title}</span>
             </span>
           </Link>
         )}
-        <div className="flex items-center gap-3 rounded-2xl bg-sky-soft p-4">
-          <Mascot mood="sleep" size={64} className="shrink-0" />
-          <p className="text-sm font-semibold">Too tired to read? Put your phone down and just listen — the text follows along.</p>
+        <div className="flex flex-col items-center text-center">
+          <Mascot pose="sleep" size={150} />
+          <p className="rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold">Too tired to read? Just listen, the text follows along.</p>
         </div>
       </aside>
 
