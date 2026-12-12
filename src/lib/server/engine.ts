@@ -146,7 +146,12 @@ const GradeSchema = z.object({
   right: z.array(z.string()).describe("What the learner got right, short points"),
   missing: z.array(z.string()).describe("What was missing or wrong according to the material, short points"),
   notCovered: z
-    .array(z.string())
+    .array(
+      z.object({
+        claim: z.string(),
+        sameIdeaInMaterial: z.string().describe("A verbatim sentence from the material that says the same thing in any language, or empty when there is none"),
+      }),
+    )
     .describe("Claims in the answer that appear nowhere in the material. These are not penalised."),
   explanation: z.string().describe("One or two sentences of feedback that say what the material says"),
   citation: z.object({
@@ -200,7 +205,7 @@ How to mark:
 - Then give score 0-100 consistent with rubricCheck.
 - An answer that only repeats the question, is off-topic, or says "I don't know" scores 0-10.
 - An answer that contradicts the material loses the points it contradicts; say what the material says instead.
-- notCovered is ONLY for claims that appear nowhere in the MATERIAL below (search all of it first). They are not penalised.
+- notCovered is ONLY for claims that appear nowhere in the MATERIAL below (search all of it first; the answer may be in another language than the material). For each one, fill sameIdeaInMaterial with the sentence that says the same thing, if there is one. They are not penalised.
 - A correct claim that the material does mention but that does not answer this question is neither right nor notCovered; just ignore it.
 - Write right, missing, notCovered and explanation in ${lang(input.language)}. Keep each point under 20 words.
 - The citation quote must be copied word for word from the material, in its original language.
@@ -214,7 +219,9 @@ ${pagesForPrompt(input.pages, 100_000)}`,
       right: data.right,
       missing: data.missing,
       // The model sometimes calls a claim "not covered" although the material does mention it.
-      notCovered: data.notCovered.filter((claim) => !wordsAppearIn(claim, input.pages)),
+      notCovered: data.notCovered
+        .filter(({ claim, sameIdeaInMaterial }) => !wordsAppearIn(claim, input.pages) && !verifyQuote(sameIdeaInMaterial, input.pages)?.verified)
+        .map(({ claim }) => claim),
       explanation: data.explanation,
       citation: citationFrom(data.citation, input.pages),
     },
