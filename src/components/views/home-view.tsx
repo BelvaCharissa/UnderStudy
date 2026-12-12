@@ -7,9 +7,10 @@ import { useStore } from "@/lib/store";
 import { buildPath, nodeHref } from "@/lib/path";
 import { countdownLabel, daysUntil, sortedExams } from "@/lib/plan";
 import { greeting } from "@/lib/gamification";
-import { IconArrowRight, IconBolt, IconCalendar, IconCheck, IconFlame, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget, IconTrophy } from "../icons";
+import { IconArrowRight, IconBolt, IconCalendar, IconCheck, IconFlame, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget } from "../icons";
 import { Mascot } from "../mascot";
-import { buttonClass, CARD_BG, CARD_SOFT, cx, StatusChip } from "../ui";
+import { Book } from "../book";
+import { buttonClass, cx, SectionTitle, StatusChip } from "../ui";
 
 export function HomeView() {
   const profile = useStore((s) => s.profile);
@@ -29,7 +30,6 @@ export function HomeView() {
   const weak = all.flatMap(({ material, progress }) =>
     progress.filter((p) => p.status === "weak").map((p) => ({ material, p, topic: material.topics.find((t) => t.id === p.topicId)! })),
   );
-  const first = profile.name.trim().split(/\s+/)[0];
   const goalLeft = Math.max(0, stats.goalXp - stats.todayXp);
 
   const summary = (() => {
@@ -40,324 +40,210 @@ export function HomeView() {
     return "Ready for a quick lesson? It takes about three minutes.";
   })();
 
+  const attention = [
+    ...due.map((d) => ({ material: d.material, topic: d.topic, p: d.progress, why: "Review due" })),
+    ...weak.filter((w) => !due.some((d) => d.progress.topicId === w.p.topicId && d.material.id === w.material.id)).map((w) => ({ ...w, why: "Weak topic" })),
+  ].slice(0, 5);
+
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-7">
-      <div className="flex min-w-0 flex-col gap-5">
-        {/* greeting */}
-        <section className="relative overflow-hidden rounded-2xl bg-sky-deep p-5 text-white sm:p-6">
-          <div className="relative z-10 max-w-[30rem] pr-24 sm:pr-0">
-            <p className="font-display text-sm font-semibold uppercase tracking-widest text-white/75">
-              {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-bold leading-tight sm:text-4xl">{greeting(profile.name, now)}</h1>
-            <p className="mt-1.5 text-white/90">{summary}</p>
-            {focus?.path.current && (
-              <Link href={nodeHref(focus.material.id, focus.path.current)} className={buttonClass("sun", "md", "mt-4")}>
-                {stats.activeToday ? "Continue" : "Start today’s lesson"} <IconArrowRight size={20} />
-              </Link>
-            )}
-          </div>
-          <Mascot mood={stats.activeToday ? "cheer" : "happy"} size={150} priority className="absolute -bottom-3 right-0 sm:right-6" />
-        </section>
-
-        {/* exam reminder */}
-        {nextExam && daysUntil(nextExam.date, stats.today) <= 7 && (
-          <Link
-            href="/plan"
-            className="flex items-center gap-3 rounded-2xl border-2 border-cherry/40 bg-cherry-soft px-4 py-3 font-semibold transition hover:border-cherry"
-          >
-            <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-white font-display leading-none">
-              <span className="text-lg font-bold text-cherry-deep">{Math.max(0, daysUntil(nextExam.date, stats.today))}</span>
-              <span className="text-[0.6rem] font-bold uppercase text-ink-soft">days</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold">
-                {nextExam.title} · {countdownLabel(daysUntil(nextExam.date, stats.today))}
-              </span>
-              <span className="text-sm text-ink-soft">
-                {first ? `${first}, here’s` : "Here’s"} your day-by-day plan so you’re ready in time.
-              </span>
-            </span>
-            <IconArrowRight size={20} className="shrink-0 text-ink-soft" />
-          </Link>
-        )}
-
-        {/* continue */}
-        {focus && (
-          <section aria-labelledby="continue-h">
-            <div className="mb-2 flex items-end justify-between">
-              <h2 id="continue-h" className="font-display text-xl font-bold">
-                Continue learning
-              </h2>
-              <Link href={`/material?id=${focus.material.id}`} className="text-sm font-bold text-sky-deep hover:underline">
-                Open path
-              </Link>
-            </div>
-            <div className="relative">
-            <Link
-              href={`/material?id=${focus.material.id}`}
-              className="flex items-center gap-4 rounded-2xl border-2 border-line bg-white p-4 pr-16 transition hover:border-line-strong"
-            >
-              <span className={cx("flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl shadow-[inset_0_-4px_0_rgb(0_0_0/0.12)]", CARD_BG[focus.material.color])}>
-                <IconStar size={30} className="text-ink" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-display text-lg font-bold">{focus.material.title}</span>
-                <span className="block truncate text-sm text-ink-soft">
-                  Next: {focus.path.current ? nodeTitle(focus.path.current) : "All done — try a final check"}
-                </span>
-                <span className="mt-2 flex items-center gap-2">
-                  <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
-                    <span className="block h-full rounded-full bg-leaf" style={{ width: `${(focus.path.completed / Math.max(1, focus.path.total)) * 100}%` }} />
-                  </span>
-                  <span className="text-xs font-bold text-ink-soft">
-                    {focus.path.completed}/{focus.path.total}
-                  </span>
-                </span>
-              </span>
+    <div className="mx-auto w-full max-w-5xl px-5 pb-10 pt-5 sm:px-8 lg:pt-10">
+      {/* greeting, straight on the sky */}
+      <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
+        <div className="min-w-0">
+          <p className="t-foot text-ink-soft">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="t-large mt-1 sm:text-[2.75rem]">{greeting(profile.name, now)}</h1>
+          <p className="mt-2 max-w-md text-[1.0625rem] text-ink-soft">{summary}</p>
+        </div>
+        <Mascot cycle={stats.activeToday ? ["jump", "dance", "trophy"] : ["wave", "run", "juggle"]} size={220} priority className="max-sm:h-32! max-sm:w-32!" />
+        {focus?.path.current && (
+          <div className="col-span-2 mt-4 flex items-center gap-3 sm:mt-0">
+            <Link href={nodeHref(focus.material.id, focus.path.current)} className={buttonClass("brand", "lg", "min-w-0 max-sm:flex-1")}>
+              <span className="min-w-0 truncate">{nodeTitle(focus.path.current)}</span> <IconArrowRight size={20} className="shrink-0" />
             </Link>
-            {focus.path.current?.type === "topic" && (
+            {focus.path.current.type === "topic" && (
               <Link
                 href={`/listen?id=${focus.material.id}&topic=${focus.path.current.topic.id}`}
                 aria-label={`Listen to ${focus.path.current.topic.title}`}
                 title="Listen instead of reading"
-                className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-line bg-white text-grape-deep shadow-[0_3px_0_var(--color-line)] hover:bg-grape-soft"
+                className={buttonClass("white", "lg", "w-14 shrink-0 px-0!")}
               >
                 <IconHeadphones size={22} />
               </Link>
             )}
-            </div>
-          </section>
+          </div>
         )}
+      </section>
 
-        {/* needs attention */}
-        {(due.length > 0 || weak.length > 0) && (
-          <section aria-labelledby="attention-h">
-            <h2 id="attention-h" className="mb-2 font-display text-xl font-bold">
-              Needs your attention
-            </h2>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {[...due.map((d) => ({ ...d, p: d.progress, why: "Review due" })), ...weak.filter((w) => !due.some((d) => d.progress.topicId === w.p.topicId && d.material.id === w.material.id)).map((w) => ({ ...w, why: "Weak topic" }))]
-                .slice(0, 6)
-                .map(({ material, topic, p, why }) => (
-                  <li key={material.id + topic.id}>
-                    <Link
-                      href={`/practice?id=${material.id}&mode=lesson&topic=${topic.id}`}
-                      className="flex h-full items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 transition hover:border-line-strong"
-                    >
-                      <span className={cx("h-10 w-1.5 shrink-0 rounded-full", why === "Review due" ? "bg-sky" : "bg-cherry")} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold">{topic.title}</span>
-                        <span className="block truncate text-xs text-ink-soft">
-                          {why} · {material.title}
-                        </span>
-                      </span>
-                      <StatusChip status={p.status} />
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </section>
-        )}
+      {/* progress medallions */}
+      <section aria-label="Your progress" className="mt-8 flex justify-around gap-2 sm:justify-start sm:gap-12">
+        <Medal value={stats.streakDays} label="day streak" pct={stats.activeToday ? 100 : 0} color="var(--color-orange)" icon={<IconFlame size={18} />} />
+        <Medal value={stats.todayXp} label={`of ${stats.goalXp} XP today`} pct={(stats.todayXp / stats.goalXp) * 100} color="var(--color-sun)" icon={<IconBolt size={18} />} />
+        <Medal value={stats.level} label={`level · ${stats.xpForNext - stats.xpIntoLevel} XP left`} pct={stats.progress * 100} color="var(--color-brand)" icon={<IconStar size={18} />} />
+      </section>
 
-        {/* materials */}
-        <section aria-labelledby="materials-h">
-          <div className="mb-2 flex items-end justify-between">
-            <h2 id="materials-h" className="font-display text-xl font-bold">
-              Your materials
-            </h2>
-            <Link href="/add" className="text-sm font-bold text-sky-deep hover:underline">
-              Add material
+      {/* bookshelf */}
+      <section aria-labelledby="materials-h" className="mt-10">
+        <SectionTitle id="materials-h">Your bookshelf</SectionTitle>
+        <ul className="shelf grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+          {paths.map(({ material, path }) => {
+            const exam = exams.find((e) => e.materialId === material.id);
+            return (
+              <li key={material.id} className="shelf-slot">
+                <Book
+                  href={`/material?id=${material.id}`}
+                  color={material.color}
+                  subject={material.subject ?? "My notes"}
+                  title={material.title}
+                  progress={path.completed / Math.max(1, path.total)}
+                  note={`${path.completed} of ${path.total} topics`}
+                  tag={exam ? countdownLabel(daysUntil(exam.date, stats.today)) : undefined}
+                />
+              </li>
+            );
+          })}
+          <li className="shelf-slot">
+            <Link
+              href="/add"
+              className="flex aspect-[3/4] w-32 flex-col items-center justify-center gap-2 rounded-l-md rounded-r-2xl border-[3px] border-dashed border-brand/50 bg-white/70 p-3 text-center font-bold text-brand-deep transition hover:-translate-y-2 hover:bg-white active:scale-95 sm:w-36"
+            >
+              <IconPlus size={30} />
+              Add your own notes
             </Link>
-          </div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {paths.map(({ material, progress, path }) => {
-              const strong = progress.filter((p) => p.status === "strong").length;
-              const exam = exams.find((e) => e.materialId === material.id);
-              return (
-                <li key={material.id}>
-                  <Link
-                    href={`/material?id=${material.id}`}
-                    className="flex h-full flex-col rounded-3xl border-2 border-line bg-white p-4 transition hover:-translate-y-0.5 hover:border-line-strong"
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-bold", CARD_SOFT[material.color])}>{material.subject ?? "My notes"}</span>
-                      {exam && (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-cherry-deep">
-                          <IconCalendar size={14} /> {countdownLabel(daysUntil(exam.date, stats.today))}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-2 line-clamp-2 font-display text-lg font-bold leading-snug">{material.title}</span>
-                    <span className="mt-auto pt-3 text-xs font-bold text-ink-soft">
-                      {path.completed}/{path.total} topics done · {strong} strong
-                    </span>
-                    <span className="mt-1.5 flex gap-1" aria-hidden="true">
-                      {progress.map((p) => (
-                        <span
-                          key={p.topicId}
-                          className={cx(
-                            "h-2 flex-1 rounded-full",
-                            p.status === "strong" ? "bg-leaf" : p.status === "learning" ? "bg-sun" : p.status === "weak" ? "bg-cherry" : "bg-ink/10",
-                          )}
-                        />
-                      ))}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-            <li>
-              <Link
-                href="/add"
-                className="flex h-full min-h-32 flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-line-strong p-4 font-bold text-ink-soft transition hover:border-orange hover:text-orange-deep"
-              >
-                <IconPlus size={26} />
-                Add your own notes
-              </Link>
-            </li>
-          </ul>
-        </section>
-      </div>
+          </li>
+        </ul>
+      </section>
 
-      {/* right rail */}
-      <aside className="flex min-w-0 flex-col gap-4" aria-label="Your progress">
-        <div className="grid grid-cols-3 gap-2">
-          <Stat icon={<IconFlame size={22} />} value={stats.streakDays} label="day streak" tone={stats.activeToday ? "text-orange-deep" : "text-ink-faint"} />
-          <Stat icon={<IconBolt size={22} />} value={stats.xp} label="total XP" tone="text-sun-deep" />
-          <Stat icon={<IconCrownBadge level={stats.level} />} value={`Lv ${stats.level}`} label="level" tone="text-grape-deep" />
-        </div>
-
-        <RailCard title="Level progress">
-          <div className="flex items-center justify-between text-sm font-bold">
-            <span>Level {stats.level}</span>
-            <span className="text-ink-soft">
-              {stats.xpIntoLevel}/{stats.xpForNext} XP
-            </span>
-          </div>
-          <div className="mt-2 h-3.5 overflow-hidden rounded-full bg-ink/10">
-            <div className="h-full rounded-full bg-grape transition-all" style={{ width: `${Math.round(stats.progress * 100)}%` }} />
-          </div>
-          <p className="mt-1.5 text-xs text-ink-soft">{stats.xpForNext - stats.xpIntoLevel} XP to level {stats.level + 1}</p>
-        </RailCard>
-
-        <RailCard title="Daily quests" icon={<IconTarget size={18} />}>
-          <ul className="flex flex-col gap-3">
-            {stats.quests.map((q) => {
-              const done = q.progress >= q.target;
-              return (
-                <li key={q.id} className="flex items-center gap-3">
-                  <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", done ? "bg-leaf text-ink" : "bg-sun-soft text-sun-deep")}>
-                    {done ? <IconCheck size={18} /> : <IconBolt size={18} />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{q.title}</span>
-                    <span className="mt-1 flex items-center gap-2">
-                      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/10">
-                        <span className={cx("block h-full rounded-full", done ? "bg-leaf" : "bg-sun")} style={{ width: `${(q.progress / q.target) * 100}%` }} />
-                      </span>
-                      <span className="text-xs font-bold text-ink-soft">
-                        {q.progress}/{q.target}
-                      </span>
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </RailCard>
-
-        <RailCard
-          title="Upcoming exams"
-          icon={<IconCalendar size={18} />}
-          action={
-            <Link href="/plan" className="text-xs font-bold text-sky-deep hover:underline">
-              Plan
-            </Link>
-          }
-        >
-          {exams.length === 0 ? (
-            <p className="text-sm text-ink-soft">
-              No exams yet.{" "}
-              <Link href="/plan" className="font-bold text-sky-deep hover:underline">
-                Add one
-              </Link>{" "}
-              to get a study plan and reminders.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {exams.slice(0, 3).map((e) => {
-                const d = daysUntil(e.date, stats.today);
+      {/* today */}
+      <section aria-labelledby="today-h" className="mt-12">
+        <SectionTitle id="today-h">Today</SectionTitle>
+        <div className="card grid grid-cols-1 gap-x-10 gap-y-6 p-5 sm:p-7 md:grid-cols-2">
+          <div>
+            <h3 className="t-head mb-3 flex items-center gap-2">
+              <IconTarget size={20} className="text-brand" /> Daily quests
+            </h3>
+            <ul className="flex flex-col gap-4">
+              {stats.quests.map((q) => {
+                const done = q.progress >= q.target;
                 return (
-                  <li key={e.id} className="flex items-center gap-3">
-                    <span className={cx("flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl leading-none", d <= 3 ? "bg-cherry-soft text-cherry-deep" : "bg-sky-soft text-sky-deep")}>
-                      <span className="font-display text-base font-bold">{new Date(e.date + "T00:00").getDate()}</span>
-                      <span className="text-[0.6rem] font-bold uppercase">{new Date(e.date + "T00:00").toLocaleDateString("en-GB", { month: "short" })}</span>
+                  <li key={q.id} className="flex items-center gap-3">
+                    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", done ? "bg-leaf-deep text-white" : "bg-sun text-ink")}>
+                      {done ? <IconCheck size={20} /> : <IconBolt size={20} />}
                     </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold">{e.title}</span>
-                      <span className="text-xs text-ink-soft">{countdownLabel(d)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2 font-bold">
+                        {q.title}
+                        <span className="t-foot text-ink-soft">
+                          {q.progress}/{q.target}
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-ink/8">
+                        <span className={cx("block h-full rounded-full transition-all", done ? "bg-leaf" : "bg-sun")} style={{ width: `${(q.progress / q.target) * 100}%` }} />
+                      </span>
                     </span>
                   </li>
                 );
               })}
             </ul>
-          )}
-        </RailCard>
+          </div>
 
-        <RailCard title="Badges" icon={<IconTrophy size={18} />}>
-          <ul className="grid grid-cols-3 gap-2">
-            {stats.badges.map((b) => (
-              <li key={b.id} title={b.description} className={cx("flex flex-col items-center gap-1 rounded-2xl p-2 text-center", b.unlocked ? "bg-sun-soft" : "bg-ink/5")}>
-                <span className={cx("flex h-9 w-9 items-center justify-center rounded-full", b.unlocked ? "bg-sun text-ink shadow-[0_3px_0_var(--color-sun-deep)]" : "bg-ink/10 text-ink-faint")}>
-                  {b.unlocked ? <IconStar size={18} /> : <IconLock size={16} />}
-                </span>
-                <span className={cx("text-[0.7rem] font-bold leading-tight", !b.unlocked && "text-ink-faint")}>{b.title}</span>
-              </li>
-            ))}
-          </ul>
-        </RailCard>
-      </aside>
+          <div>
+            <h3 className="t-head mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <IconCalendar size={20} className="text-cherry-deep" /> Coming up
+              </span>
+              <Link href="/plan" className="t-foot text-brand hover:underline">
+                Open plan
+              </Link>
+            </h3>
+            {exams.length === 0 && attention.length === 0 && (
+              <p className="text-ink-soft">
+                Nothing yet.{" "}
+                <Link href="/plan" className="font-bold text-brand hover:underline">
+                  Add an exam
+                </Link>{" "}
+                to get a study plan and reminders.
+              </p>
+            )}
+            <ul className="flex flex-col divide-y divide-line">
+              {exams.slice(0, 3).map((e) => {
+                const d = daysUntil(e.date, stats.today);
+                return (
+                  <li key={e.id}>
+                    <Link href="/plan" className="flex items-center gap-3 py-2.5 transition active:scale-[0.98]">
+                      <span className={cx("flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full leading-none text-white", d <= 7 ? "bg-cherry-deep" : "bg-sky-deep")}>
+                        <span className="t-head leading-none!">{Math.max(0, d)}</span>
+                        <span className="text-[0.625rem] font-bold">{d === 1 ? "day" : "days"}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-bold">{e.title}</span>
+                        <span className="t-foot text-ink-soft">{countdownLabel(d)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+              {attention.map(({ material, topic, p, why }) => (
+                <li key={material.id + topic.id}>
+                  <Link href={`/practice?id=${material.id}&mode=lesson&topic=${topic.id}`} className="flex items-center gap-3 py-2.5 transition active:scale-[0.98]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-bold">{topic.title}</span>
+                      <span className="t-foot block truncate text-ink-soft">
+                        {why} · {material.title}
+                      </span>
+                    </span>
+                    <StatusChip status={p.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* badges */}
+      <section aria-labelledby="badges-h" className="mt-10">
+        <SectionTitle id="badges-h">Badges</SectionTitle>
+        <ul className="flex flex-wrap gap-x-5 gap-y-4">
+          {stats.badges.map((b) => (
+            <li key={b.id} title={b.description} className="flex w-20 flex-col items-center gap-1.5 text-center">
+              <span
+                className={cx(
+                  "flex h-16 w-16 items-center justify-center rounded-full border-4 border-white transition hover:rotate-12 hover:scale-110",
+                  b.unlocked ? "bg-sun text-ink shadow-[var(--shadow-lift)]" : "bg-white/70 text-ink-faint",
+                )}
+              >
+                {b.unlocked ? <IconStar size={28} /> : <IconLock size={22} />}
+              </span>
+              <span className="rounded-full bg-white/85 px-2 py-0.5 text-xs font-bold leading-tight">{b.title}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
 
-function nodeTitle(n: ReturnType<typeof buildPath>["current"]) {
-  if (!n) return "";
-  if (n.type === "topic") return `${n.topic.title} · lesson ${Math.min(n.lessonsDone + 1, 3)} of 3`;
+function Medal({ value, label, pct, color, icon }: { value: number; label: string; pct: number; color: string; icon: React.ReactNode }) {
+  const c = 2 * Math.PI * 44;
+  return (
+    <div className="flex w-24 flex-col items-center gap-2 text-center sm:w-28">
+      <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-[var(--shadow-soft)] sm:h-24 sm:w-24">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--color-line)" strokeWidth="8" />
+          <circle cx="50" cy="50" r="44" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * Math.min(100, pct)) / 100} style={{ transition: "stroke-dashoffset 0.8s ease-out" }} opacity={pct > 0 ? 1 : 0} />
+        </svg>
+        <span className="t-title">{value}</span>
+        <span className="absolute -bottom-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-white text-ink" style={{ background: color, color: color.includes("brand") ? "#fff" : undefined }}>
+          {icon}
+        </span>
+      </span>
+      <span className="t-foot leading-tight">{label}</span>
+    </div>
+  );
+}
+
+function nodeTitle(n: NonNullable<ReturnType<typeof buildPath>["current"]>) {
+  if (n.type === "topic") return `${n.lessonsDone > 0 ? "Continue" : "Start"}: ${n.topic.title}`;
   if (n.type === "review") return `Unit ${n.unit} review`;
   return "Final check";
-}
-
-function Stat({ icon, value, label, tone }: { icon: React.ReactNode; value: React.ReactNode; label: string; tone: string }) {
-  return (
-    <div className="flex flex-col items-center rounded-2xl border-2 border-line bg-white px-1 py-2.5 text-center">
-      <span className={tone}>{icon}</span>
-      <span className="mt-0.5 font-display text-lg font-bold leading-tight">{value}</span>
-      <span className="text-[0.7rem] font-bold text-ink-soft">{label}</span>
-    </div>
-  );
-}
-
-function IconCrownBadge({ level }: { level: number }) {
-  return (
-    <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-grape text-[0.65rem] font-bold text-white" aria-hidden="true">
-      {level}
-    </span>
-  );
-}
-
-function RailCard({ title, icon, action, children }: { title: string; icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section className="rounded-3xl border-2 border-line bg-white p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 font-display text-base font-bold">
-          {icon}
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
 }

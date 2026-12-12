@@ -135,14 +135,24 @@ body {
   }
 }
 
-/* Wooden shelf that runs under every row of books */
+/* Wooden planks drawn under every row of books, across the full width */
+.shelf {
+  --row: 12.5rem;
+  grid-auto-rows: var(--row);
+  row-gap: 2rem;
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--row) - 14px),
+    #d79a63 0 calc(var(--row) - 5px),
+    #a86e3e 0 var(--row),
+    rgb(60 30 10 / 0.16) 0 calc(var(--row) + 6px),
+    transparent 0 calc(var(--row) + 2rem)
+  );
+}
 .shelf-slot {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: 0 0.5rem;
-  border-bottom: 14px solid #c98d58;
-  box-shadow: inset 0 -4px 0 #a86e3e, 0 10px 14px -6px rgb(60 30 10 / 0.35);
+  padding-bottom: 13px;
 }
 
 /* Studdy never stands still: each pose has its own way of moving */

@@ -154,7 +154,7 @@ export function OnboardingView() {
               )}
             </div>
 
-            <ul className="shelf grid grid-cols-2 gap-y-8 sm:grid-cols-4" aria-label="Books to start with">
+            <ul className="shelf grid grid-cols-2 sm:grid-cols-4" aria-label="Books to start with">
               {own.map((m) => (
                 <li key={m.id} className="shelf-slot">
                   <BookButton color={m.color} subject={m.subject ?? "Added by you"} title={m.title} note={`${m.topics.length} topics`} selected onClick={() => deleteMaterial(m.id)} />
