@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiEnvelope, Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "./types";
+import type { AiEnvelope, CallLine, CallReply, Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -23,6 +23,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   if (!res.ok) throw new ApiError(json.error ?? "Something went wrong. Please try again.", res.status);
   return json as T;
 }
+
+type CallBody = { topic: { title: string; summary: string }; pages: Page[]; language: string; name: string; lines: CallLine[] };
 
 export const api = {
   topics: (b: { pages: Page[]; language: string; hint?: string }) =>
@@ -57,5 +59,7 @@ export const api = {
   explain: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string }) =>
     post<AiEnvelope<{ parts: { text: string; citation: Citation }[] }>>("/api/explain", b),
   teach: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string; avoid: string[] }) => post<AiEnvelope<Slip>>("/api/teach", b),
+  call: (b: CallBody) => post<AiEnvelope<CallReply>>("/api/call", { ...b, finished: false }),
+  callReport: (b: CallBody) => post<AiEnvelope<Grade>>("/api/call", { ...b, finished: true }),
   ocr: (b: { images: { data: string; mediaType: string }[] }) => post<AiEnvelope<string[]>>("/api/ocr", b),
 };

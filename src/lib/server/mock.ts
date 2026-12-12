@@ -4,7 +4,7 @@
  * can be explored without an API key. It never pretends to be the real tutor.
  */
 import { bm25, chunkPages, contentTokens, splitSentences, verifyQuote } from "../text";
-import type { Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply, Slip } from "../types";
+import type { CallReply, Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply, Slip } from "../types";
 
 export const OCR_PLACEHOLDER = "[Demo mode: add an AI key to read photos and scans.]";
 
@@ -112,6 +112,12 @@ export function ask(input: { question: string; pages: Page[] }, notCovered: stri
     citations: [{ page: c.page, quote, verified: true }],
     nearbyTopics: [],
   };
+}
+
+/** Demo version of a call: asks the next template question without reacting to the answer. */
+export function callReply(pages: Page[], answered: number): CallReply {
+  const [q] = questions({ pages, count: 1, types: ["explain"], avoid: Array(answered).fill(""), difficulty: "easy" });
+  return { say: q?.prompt ?? "Tell me what this topic is about.", understood: answered ? "partly" : null };
 }
 
 /** Demo version of "Teach Studdy": real sentences from the material with one of them negated. */

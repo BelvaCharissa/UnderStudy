@@ -101,6 +101,18 @@ export interface TopicProgress {
   lastAt: number | null;
 }
 
+/** One line of a "Studdy calls" conversation. */
+export interface CallLine {
+  by: "studdy" | "learner";
+  text: string;
+}
+
+/** What Studdy says next in a call, and how well the last answer was understood. */
+export interface CallReply {
+  say: string;
+  understood: "yes" | "partly" | "no" | null;
+}
+
 /** Studdy's explanation with one planted mistake, for "Teach Studdy". */
 export interface Slip {
   lines: string[];
