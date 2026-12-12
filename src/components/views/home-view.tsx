@@ -16,6 +16,9 @@ import { Art, type ArtName } from "../art";
 import { Book, BookButton } from "../book";
 import { buttonClass, cx, SectionTitle, StatusChip } from "../ui";
 
+/** The shelf shows seven books; suggestions fill the places the learner has not used yet. */
+const SHELF = 7;
+
 export function HomeView() {
   const profile = useStore((s) => s.profile);
   const sessions = useStore((s) => s.sessions);
@@ -40,8 +43,9 @@ export function HomeView() {
   const goalLeft = Math.max(0, stats.goalXp - stats.todayXp);
 
   // Books that are not on the learner's own shelf yet. One tap adds them.
-  const ready = STARTERS.filter((b) => !all.some((a) => a.material.id === b.id));
-  const suggested = SUGGESTED.filter((t) => !all.some((a) => a.material.title === t.title)).slice(0, 7);
+  const room = Math.max(0, SHELF - all.length);
+  const ready = STARTERS.filter((b) => !all.some((a) => a.material.id === b.id)).slice(0, room);
+  const suggested = SUGGESTED.filter((t) => !all.some((a) => a.material.title === t.title)).slice(0, room - ready.length);
 
   async function addSuggested(t: (typeof SUGGESTED)[number]) {
     setAdding(t.title);
@@ -82,7 +86,7 @@ export function HomeView() {
         <Mascot cycle={stats.activeToday ? ["jump", "dance", "trophy"] : ["wave", "run", "juggle"]} size={220} priority className="max-sm:h-32! max-sm:w-32!" />
         {focus?.path.current && (
           <div className="col-span-2 mt-4 flex items-center gap-3 sm:mt-0">
-            <Link href={nodeHref(focus.material.id, focus.path.current)} className={buttonClass("brand", "lg", "min-w-0 max-sm:flex-1")}>
+            <Link href={nodeHref(focus.material.id, focus.path.current, profile.readTopics)} className={buttonClass("brand", "lg", "min-w-0 max-sm:flex-1")}>
               <span className="min-w-0 truncate">{nodeTitle(focus.path.current)}</span> <IconArrowRight size={20} className="shrink-0" />
             </Link>
             {focus.path.current.type === "topic" && (
@@ -273,7 +277,7 @@ function Medal({ value, label, pct, color, art }: { value: number; label: string
           <circle cx="50" cy="50" r="44" fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * Math.min(100, pct)) / 100} style={{ transition: "stroke-dashoffset 0.8s ease-out" }} opacity={pct > 0 ? 1 : 0} />
         </svg>
         <span className="t-title">{value}</span>
-        <Art name={art} size={44} className="absolute -bottom-3 -right-2 h-10 w-10 sm:h-11 sm:w-11" />
+        <Art name={art} size={44} className="absolute -right-3 -top-1 h-9 w-9 sm:h-10 sm:w-10" />
       </span>
       <span className="t-foot leading-tight">{label}</span>
     </div>
