@@ -106,7 +106,7 @@ function useNav() {
   const lastMaterial = useStore((s) => s.profile.lastMaterialId ?? s.materials[0]?.id);
   return [
     { href: "/home", label: "Home", art: "home" as const, match: ["/home"] },
-    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", art: "map" as const, match: ["/material", "/ask"] },
+    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", art: "map" as const, match: ["/material", "/ask", "/listen", "/teach"] },
     { href: "/add", label: "Add", art: "add" as const, match: ["/add"] },
     { href: "/plan", label: "Plan", art: "calendar" as const, match: ["/plan"] },
     { href: "/settings", label: "Settings", art: "gear" as const, match: ["/settings"] },
@@ -128,7 +128,7 @@ function Chrome({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">
         Skip to content
       </a>
-      <Scene name={focus || path.startsWith("/listen") ? "room" : "meadow"} />
+      <Scene name={path === "/material" || path === "/teach" ? "sky" : focus || path.startsWith("/listen") ? "room" : "meadow"} />
       <div className="flex min-h-dvh">
         {!focus && (
           <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-white/85 px-4 py-6 backdrop-blur-xl lg:flex">

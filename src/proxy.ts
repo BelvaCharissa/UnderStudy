@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const APP_ROUTES = ["/home", "/onboarding", "/material", "/practice", "/ask", "/add", "/plan", "/settings", "/listen"];
+const APP_ROUTES = ["/home", "/onboarding", "/material", "/practice", "/ask", "/add", "/plan", "/settings", "/listen", "/teach"];
 
 /** Refreshes the Supabase session cookie and keeps the app behind sign-in. */
 export async function proxy(request: NextRequest) {
