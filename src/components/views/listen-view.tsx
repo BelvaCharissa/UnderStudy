@@ -171,7 +171,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
             }}
             options={[
               { value: "explain", label: "Studdy explains", icon: <IconSpark size={18} /> },
-              { value: "original", label: "Read my material", icon: <IconBook size={18} /> },
+              { value: "original", label: "My material", icon: <IconBook size={18} /> },
             ]}
           />
 
