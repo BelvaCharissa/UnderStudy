@@ -122,7 +122,7 @@ export function MaterialView() {
               const isCurrent = step.kind === "level" && step.node.state === "current";
               const reached = step.kind === "level" && step.node.state !== "locked";
               return (
-                <li key={key} className="relative flex min-h-34 flex-1 items-center justify-center" style={{ zIndex: open === key ? 20 : 1 }}>
+                <li key={key} className="relative flex min-h-50 flex-1 items-center justify-center" style={{ zIndex: open === key ? 20 : 1 }}>
                   {nextOffset !== null && (
                     <svg className="pointer-events-none absolute inset-x-0 bottom-1/2 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                       <path d={`M ${50 + offset} 100 C ${50 + offset} 55, ${50 + nextOffset} 45, ${50 + nextOffset} 0`} fill="none" stroke="#fff6dc" strokeWidth="18" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
