@@ -19,7 +19,17 @@ Re-reading feels like learning, but many students find out in the exam that they
 
 Understudy is for any student or professional who studies from slides, notes or articles, including people who study in a language that isn't their first. They come back because the app remembers what they found hard and brings it back on the right day before their exam.
 
-## What makes it different: Teach Studdy
+## What makes it different
+
+### Studdy calls: a spoken exam on the phone
+
+Pick a topic and Studdy calls. You pick up and explain the topic out loud. Studdy listens, reacts to what you actually said, and asks next about **exactly the part you missed**. After four answers you hang up and get a report: a score, what you explained well, what to work on, and a quote from your material.
+
+- It checks understanding: you have to explain in your own words, with follow-up questions you can't prepare for.
+- It is hands-free. A short silence sends your answer, and you can type instead at any moment.
+- It works in English, Hindi and Bahasa Indonesia, and the result counts towards the topic's status.
+
+### Teach Studdy: catch the mistake
 
 Most AI tutors explain and the learner listens. In **Teach Studdy** the roles are swapped. Studdy explains a topic from your material and gets **exactly one thing wrong**. You find the wrong line, then teach Studdy the right version in your own words.
 
@@ -50,12 +60,12 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 | Free-text marking with a score and a reference | Score, what was right, what was missing, and a quote with its page that is checked against the text. |
 | Weak-topics view and practice | Updates after every answer. **Practise weak topics** asks only about those. |
 | Honest "not covered" answer | The tutor answers only with a quote it can prove; otherwise it says the material doesn't cover it. |
-| Choice of language | English and Bahasa Indonesia, switchable at any time. |
+| Choice of language | English, Hindi and Bahasa Indonesia, switchable at any time. The whole interface changes, including book titles, dates and notifications. |
 
 ### Bonus points
 
 - **Adaptive difficulty:** weak topics get easier questions, strong ones get harder questions.
-- **Spoken answers:** speech to text in practice, in the tutor and in Teach Studdy.
+- **Spoken answers:** speech to text in practice, in the tutor, in Teach Studdy and during a call.
 - **Scans and handwriting:** photos and scanned PDF pages are transcribed with Gemini vision.
 - **Spaced repetition:** weak topics return after 1, 3 and 7 days.
 
@@ -68,6 +78,8 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 ### Reasons to come back
 
 - **Read or listen first:** a new topic opens with the text and a spoken explanation before practice.
+- **Guided tour:** a short step-by-step introduction for new learners. It can be skipped, and replayed from Settings.
+- **Notifications with a chime** when an exam is close or a topic needs work, and a tune when a lesson is finished. Sounds can be turned off.
 - **Exam plan:** a desk calendar that spreads topics over the days before each exam. Drag an exam to another day and the plan follows, or export it to your own calendar (`.ics`).
 - **Daily goal, streak, XP and levels,** on a bookshelf that fills up as you add material.
 - **Comfort:** dyslexia-friendly font, text sizes, read aloud, reduced motion, keyboard support, and layouts for phone and desktop.
@@ -97,15 +109,16 @@ Every call goes through a stateless route in `src/app/api`, using the **Vercel A
 | `/api/grade` | Mark a typed or spoken answer | Each rubric point is judged; code works out the score |
 | `/api/ask` | Answer a question, or say it isn't covered | Whole material, or BM25 retrieval when it is very long; needs a verified quote |
 | `/api/teach` | Write an explanation with one planted mistake | The correction carries a quote from the material |
+| `/api/call` | Lead a spoken exam: judge the last answer, find the gap, ask the next question, then write the report | Uses only the topic's pages; the report carries a checked quote |
 | `/api/explain` | Write the spoken explanation | Every part points to a page |
-| `/api/translate` | Translate the question on screen | Translates existing text only |
+| `/api/translate` | Translate the question on screen and book titles | Translates existing text only |
 | `/api/ocr` | Read photos and scanned pages | Gemini vision |
 
 **When the AI gets it wrong or is slow**
 
 - **Made-up quotes:** the server looks for every quote in the material (`verifyQuote` in `src/lib/text.ts`). Only quotes it finds are shown as checked. An "answer" from the tutor without one becomes "not covered".
 - **Uneven marking:** the model says yes, partly or no for each rubric point, and code turns that into the score.
-- **Slow or failing model:** if the first model hasn't answered in 4 seconds, a second one starts and the first good answer wins. Models over their quota are skipped for a while.
+- **Slow or failing model:** if the first model hasn't answered in 4 seconds, a second one starts and the first good answer wins. Eight Gemini models are tried in order, and a model over its quota is skipped for a while.
 - **No API key:** the app runs in a clearly labelled demo mode, so it can still be explored.
 
 ## Architecture
@@ -116,10 +129,11 @@ src/
   components/        shell, UI kit, mascot, calendar, source drawer
   components/views/  one file per screen
   lib/               mastery and spaced repetition, learning path, exam plan, PDF, speech, quote check
+  lib/i18n/          interface texts in Hindi and Bahasa Indonesia (English is the key)
   lib/server/        model fallback chain, prompts (engine.ts), demo mode, rate limits
   lib/supabase/      sign-in and saved progress
 supabase/migrations/ database table and its access rules
-tests/               unit tests for the learning rules and the quote check
+tests/               learning rules, quote check, and a check that every interface text is translated
 public/sample/       sample document and handwritten notes
 ```
 
@@ -147,7 +161,7 @@ npm run dev                   # http://localhost:3000
 To turn on accounts, run [`supabase/migrations/0001_user_state.sql`](supabase/migrations/0001_user_state.sql) in the Supabase SQL editor and fill in the three Supabase variables.
 
 ```bash
-npm test         # learning rules and quote check
+npm test         # learning rules, quote check, translations
 npm run lint
 npm run build
 ```
@@ -161,7 +175,7 @@ To deploy, import the repo in Vercel and add the same variables.
 - **Data:** Supabase (`@supabase/ssr`, `@supabase/supabase-js`), idb-keyval, Zod
 - **Reading material:** pdf.js, Mozilla Readability, linkedom
 - **Public APIs:** Wikipedia (MediaWiki) search and articles, Web Speech API in the browser
-- **Fonts:** Nunito and Lexend from Google Fonts
+- **Fonts:** Nunito, Lexend and Baloo 2 from Google Fonts
 - **Illustrations:** the mascot, scenes and icons were generated with Google Gemini, then cut out and optimised for the web
 - **Hosting:** Vercel
 
