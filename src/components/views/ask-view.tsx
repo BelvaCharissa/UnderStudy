@@ -13,10 +13,12 @@ import { Mascot } from "@/components/mascot";
 import { QuoteCard } from "@/components/source";
 import { Button, LinkButton, cx } from "@/components/ui";
 import { IconAlert, IconArrowLeft, IconArrowRight, IconMic, IconSpeaker } from "@/components/icons";
+import { useT } from "@/lib/i18n";
 
 type Msg = { role: "user"; text: string } | { role: "tutor"; reply: TutorReply } | { role: "error"; text: string };
 
 export function AskView() {
+  const t = useT();
   const id = useSearchParams().get("id");
   const ready = useStore((s) => s.ready);
   const language = useStore((s) => s.settings.language);
@@ -36,7 +38,7 @@ export function AskView() {
   if (!material)
     return (
       <div className="px-4 py-20 text-center">
-        <LinkButton href="/home">Back home</LinkButton>
+        <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
 
@@ -54,27 +56,27 @@ export function AskView() {
       setMsgs((m) => [...m, { role: "tutor", reply: r.data }]);
       if (readAloud) speak(r.data.answer, language);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "error", text: e instanceof ApiError ? e.message : "Something went wrong." }]);
+      setMsgs((m) => [...m, { role: "error", text: e instanceof ApiError ? t(e.message) : t("Something went wrong.") }]);
     } finally {
       setBusy(false);
     }
   }
 
-  const suggestions = material.topics.slice(0, 3).map((t) => `Can you explain ${t.title.toLowerCase()}?`);
+  const suggestions = material.topics.slice(0, 3).map((topic) => t("Can you explain {0}?", topic.title));
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-3xl flex-col px-5 py-5 sm:px-8 lg:min-h-dvh lg:py-10">
       <Link href={`/material?id=${material.id}`} className="mb-4 inline-flex min-h-10 w-fit max-w-full items-center gap-1 truncate rounded-full bg-white/85 px-4 font-bold text-ink-soft hover:text-ink">
         <IconArrowLeft size={18} /> {material.title}
       </Link>
-      <h1 className="t-large">Ask Studdy</h1>
-      <p className="mt-1 text-ink-soft">Answers come only from “{material.title}”. If it isn’t in there, the tutor will say so.</p>
+      <h1 className="t-large">{t("Ask Studdy")}</h1>
+      <p className="mt-1 text-ink-soft">{t("Answers come only from “{0}”. If it isn’t in there, the tutor will say so.", material.title)}</p>
 
       <div className="mt-6 flex-1 space-y-4" aria-live="polite">
         {msgs.length === 0 && (
           <div className="flex flex-col items-center gap-3 text-center">
             <Mascot cycle={["detective", "think"]} size={230} priority className="max-sm:h-44! max-sm:w-44!" />
-            <p className="t-title rounded-full bg-white/90 px-5 py-2">What would you like to understand?</p>
+            <p className="t-title rounded-full bg-white/90 px-5 py-2">{t("What would you like to understand?")}</p>
             <div className="flex flex-wrap justify-center gap-2">
               {suggestions.map((s) => (
                 <button key={s} onClick={() => send(s)} className="min-h-11 rounded-full bg-white px-5 font-bold text-brand shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-95">
@@ -98,12 +100,12 @@ export function AskView() {
               <div className="flex items-start gap-3">
                 <Mascot pose="detective" size={56} className="shrink-0" />
                 <p className="prose-read flex-1 whitespace-pre-wrap leading-relaxed">{m.reply.answer}</p>
-                <button onClick={() => speak(m.reply.answer, language)} aria-label="Read answer aloud" className="rounded-full p-2 text-ink-soft hover:bg-ink/5">
+                <button onClick={() => speak(m.reply.answer, language)} aria-label={t("Read answer aloud")} className="rounded-full p-2 text-ink-soft hover:bg-ink/5">
                   <IconSpeaker size={20} />
                 </button>
               </div>
               {m.reply.citations.map((c, j) => (
-                <QuoteCard key={j} citation={c} material={material} label="Source" />
+                <QuoteCard key={j} citation={c} material={material} label={t("Source")} />
               ))}
             </div>
           ) : (
@@ -111,25 +113,23 @@ export function AskView() {
               <div className="flex items-start gap-3">
                 <Mascot pose="dizzy" size={72} className="shrink-0" />
                 <div>
-                  <p className="font-display text-lg font-bold">Not in your material</p>
+                  <p className="font-display text-lg font-bold">{t("Not in your material")}</p>
                   <p className="prose-read mt-1 leading-relaxed">{m.reply.answer}</p>
-                  <p className="mt-2 text-sm text-ink-soft">The tutor only answers from what you added, so it won’t guess.</p>
+                  <p className="mt-2 text-sm text-ink-soft">{t("The tutor only answers from what you added, so it won’t guess.")}</p>
                   {m.reply.nearbyTopics.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {m.reply.nearbyTopics.map((t) => {
-                        const topic = material.topics.find((x) => x.title === t);
+                      {m.reply.nearbyTopics.map((near) => {
+                        const topic = material.topics.find((x) => x.title === near);
                         return topic ? (
                           <Link
-                            key={t}
+                            key={near}
                             href={`/practice?id=${material.id}&mode=topic&topic=${topic.id}`}
                             className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-bold"
                           >
-                            Closest topic: {t} <IconArrowRight size={15} />
+                            {t("Closest topic: {0}", near)} <IconArrowRight size={15} />
                           </Link>
                         ) : (
-                          <span key={t} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold">
-                            Closest topic: {t}
-                          </span>
+                          <span key={near} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold">{t("Closest topic: {0}", near)}</span>
                         );
                       })}
                     </div>
@@ -142,7 +142,7 @@ export function AskView() {
         {busy && (
           <div className="flex items-center gap-3" role="status">
             <Mascot pose="detective" size={72} />
-            <span className="rounded-full bg-white/90 px-4 py-2 font-bold">Looking through your material…</span>
+            <span className="rounded-full bg-white/90 px-4 py-2 font-bold">{t("Looking through your material…")}</span>
           </div>
         )}
         <div ref={end} />
@@ -156,7 +156,7 @@ export function AskView() {
         }}
       >
         <label className="sr-only" htmlFor="ask-input">
-          Your question
+          {t("Your question")}
         </label>
         <textarea
           id="ask-input"
@@ -169,14 +169,14 @@ export function AskView() {
               send(text);
             }
           }}
-          placeholder="Ask a question about your material"
-          className="max-h-40 min-h-12 flex-1 resize-none bg-transparent px-3 py-3"
+          placeholder={t("Your question")}
+          className="field-sizing-content max-h-40 min-h-12 min-w-0 flex-1 resize-none bg-transparent px-3 py-3 max-sm:text-sm/6"
         />
         {dict.supported && (
           <button
             type="button"
             onClick={dict.listening ? dict.stop : dict.start}
-            aria-label={dict.listening ? "Stop dictation" : "Speak your question"}
+            aria-label={dict.listening ? t("Stop dictation") : t("Speak your question")}
             aria-pressed={dict.listening}
             className={cx("flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition active:scale-90", dict.listening ? "bg-cherry animate-pulse" : "bg-ink/5 hover:bg-ink/10")}
           >
@@ -184,7 +184,7 @@ export function AskView() {
           </button>
         )}
         <Button type="submit" disabled={busy || !text.trim()} className="shrink-0">
-          Ask
+          {t("Ask")}
         </Button>
       </form>
     </div>

@@ -9,7 +9,7 @@ import { addAnswer, addSession, getState, rememberQuestions, uid, useStore } fro
 import { levelInfo, SESSION_BONUS, totalXp, xpForAnswer } from "@/lib/gamification";
 import { LESSONS_PER_TOPIC, lessonsDone, QUESTIONS_PER_LESSON } from "@/lib/path";
 import type { SessionRecord } from "@/lib/types";
-import { computeProgress, difficultyFor, isDue, STATUS_LABEL } from "@/lib/mastery";
+import { computeProgress, DIFFICULTY_LABEL, difficultyFor, isDue, STATUS_LABEL } from "@/lib/mastery";
 import { QUESTION_TYPES, QUESTION_TYPE_LABEL, type Grade, type Material, type Question, type TopicProgress, type TopicStatus } from "@/lib/types";
 import { speak, stopSpeaking, useDictation } from "@/lib/speech";
 import { getLanguage } from "@/lib/languages";
@@ -29,6 +29,8 @@ import {
   IconSpeaker,
   IconTarget,
 } from "@/components/icons";
+import { playSound } from "@/lib/sound";
+import { useT } from "@/lib/i18n";
 
 type Mode = "all" | "weak" | "topic" | "due" | "lesson" | "review" | "final";
 type Phase = "loading" | "answer" | "grading" | "feedback" | "done" | "error" | "empty";
@@ -78,6 +80,7 @@ function planSlots(material: Material, progress: TopicProgress[], mode: Mode, to
 }
 
 export function PracticeView() {
+  const t = useT();
   const params = useSearchParams();
   const id = params.get("id");
   const mode = (params.get("mode") as Mode) || "all";
@@ -85,19 +88,20 @@ export function PracticeView() {
   const topicList = useMemo(() => (params.get("topics") ?? "").split(",").filter(Boolean), [params]);
   const ready = useStore((s) => s.ready);
   const material = useMaterial(id);
-  if (!ready) return <Loading label="Getting your questions ready" />;
+  if (!ready) return <Loading label={t("Getting your questions ready")} />;
   if (!material)
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
         <Mascot mood="hmm" size={110} />
-        <p className="t-title">We can’t find that material</p>
-        <LinkButton href="/home">Back home</LinkButton>
+        <p className="t-title">{t("We can’t find that material")}</p>
+        <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
   return <Session key={`${material.id}-${mode}-${topicParam}-${params.get("r")}`} material={material} mode={mode} topicParam={topicParam} topicList={topicList} />;
 }
 
 function Session({ material, mode, topicParam, topicList }: { material: Material; mode: Mode; topicParam: string | null; topicList: string[] }) {
+  const t = useT();
   const language = useStore((s) => s.settings.language);
   const readAloud = useStore((s) => s.settings.readAloud);
   const progress = useProgress(material);
@@ -152,7 +156,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         })
         .then(async (r) => {
           const q = r.data[0];
-          if (!q) throw new ApiError("We couldn't make a question from this part of your material.", 500);
+          if (!q) throw new ApiError(t("We couldn't make a question from this part of your material."), 500);
           const question: Question = { ...q, id: uid("q_"), materialId: material.id, topicId: tid, difficulty, language: lang };
           if (r.demo) setDemo(true);
           await rememberQuestions([question]);
@@ -169,7 +173,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
       inflight.current.set(i, p);
       return p;
     },
-    [slots, material, topicOf],
+    [slots, material, topicOf, t],
   );
 
   const load = useCallback(
@@ -180,11 +184,11 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         await fetchSlot(i);
         setPhase("answer");
       } catch (e) {
-        setError(e instanceof ApiError ? e.message : "We couldn't load the next question.");
+        setError(e instanceof ApiError ? t(e.message) : t("We couldn't load the next question."));
         setPhase("error");
       }
     },
-    [fetchSlot, questions],
+    [fetchSlot, questions, t],
   );
 
   // First question
@@ -277,7 +281,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         grade = r.data;
         if (r.demo) setDemo(true);
       } catch (e) {
-        setError(e instanceof ApiError ? e.message : "We couldn't mark your answer.");
+        setError(e instanceof ApiError ? t(e.message) : t("We couldn't mark your answer."));
         setPhase("answer");
         return;
       }
@@ -330,6 +334,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         xp: results.reduce((a, r) => a + xpForAnswer(r.grade.score), 0) + SESSION_BONUS,
         at: Date.now(),
       });
+      playSound(kind === "final" ? "course" : "lesson");
       setPhase("done");
       return;
     }
@@ -342,9 +347,9 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
       <Frame material={material} progressValue={0}>
         <div className="flex flex-col items-center gap-4 py-16 text-center">
           <Mascot pose="trophy" size={190} />
-          <p className="t-title">{mode === "weak" ? "No weak topics right now" : "Nothing due right now"}</p>
-          <p className="text-ink-soft">Nice. Practise everything to keep it that way.</p>
-          <LinkButton href={`/practice?id=${material.id}&mode=all`}>Practise all topics</LinkButton>
+          <p className="t-title">{mode === "weak" ? t("No weak topics right now") : t("Nothing due right now")}</p>
+          <p className="text-ink-soft">{t("Nice. Practise everything to keep it that way.")}</p>
+          <LinkButton href={`/practice?id=${material.id}&mode=all`}>{t("Practise all topics")}</LinkButton>
         </div>
       </Frame>
     );
@@ -361,15 +366,15 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         <div className="min-w-0">
           {demo && (
             <p className="mb-4 rounded-2xl bg-sun-soft px-4 py-2 text-sm font-semibold">
-              Demo mode: questions and marks are simulated because no AI key is configured.
+              {t("Demo mode: questions and marks are simulated because no AI key is configured.")}
             </p>
           )}
 
           {(phase === "loading" || !current) && phase !== "error" && (
             <Card className="flex flex-col items-center gap-3 py-14 text-center" role="status">
               <Mascot cycle={["think", "run"]} size={170} />
-              <p className="t-title">Writing a question about “{topic.title}”…</p>
-              <p className="text-sm text-ink-soft">Using only {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"} {topic.pageStart}–{topic.pageEnd} of your material</p>
+              <p className="t-title">{t("Writing a question about “{0}”…", topic.title)}</p>
+              <p className="text-sm text-ink-soft">{t("Using only {0} {1}–{2} of your material", material.kind === "pdf" || material.kind === "sample" ? "p." : "§", topic.pageStart, topic.pageEnd)}</p>
             </Card>
           )}
 
@@ -378,7 +383,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
               <Mascot mood="hmm" size={100} />
               <p className="t-title">{error}</p>
               <Button onClick={() => load(index)}>
-                <IconRefresh size={20} /> Try again
+                <IconRefresh size={20} />{" "}{t("Try again")}
               </Button>
             </Card>
           )}
@@ -387,10 +392,10 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
             <div className="space-y-4 animate-rise" key={current.id}>
               <Card className="p-6">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-grape-soft px-3 py-1 text-sm font-bold text-grape-deep">{QUESTION_TYPE_LABEL[current.type]}</span>
+                  <span className="rounded-full bg-grape-soft px-3 py-1 text-sm font-bold text-grape-deep">{t(QUESTION_TYPE_LABEL[current.type])}</span>
                   <span className="rounded-full bg-ink/5 px-3 py-1 text-sm font-bold text-ink-soft">{topic.title}</span>
-                  <span className="rounded-full bg-ink/5 px-3 py-1 text-sm font-bold capitalize text-ink-soft">{current.difficulty}</span>
-                  {translating && <span className="text-sm font-bold text-sky-deep">Translating…</span>}
+                  <span className="rounded-full bg-ink/5 px-3 py-1 text-sm font-bold text-ink-soft">{t(DIFFICULTY_LABEL[current.difficulty])}</span>
+                  {translating && <span className="text-sm font-bold text-sky-deep">{t("Translating…")}</span>}
                 </div>
                 <div className="flex items-start gap-3">
                   <h1 className="prose-read flex-1 font-display text-[1.45rem] font-semibold leading-snug sm:text-2xl" lang={current.language}>
@@ -399,7 +404,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                   <button
                     onClick={() => speak(current.prompt, current.language)}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink/5 hover:bg-ink/10"
-                    aria-label="Read the question aloud"
+                    aria-label={t("Read the question aloud")}
                   >
                     <IconSpeaker size={20} />
                   </button>
@@ -409,7 +414,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
               {!showFeedback ? (
                 <Card className="p-4 sm:p-5">
                   <label htmlFor="answer" className="mb-2 block font-bold">
-                    Your answer, in your own words
+                    {t("Your answer, in your own words")}
                   </label>
                   <textarea
                     id="answer"
@@ -421,10 +426,10 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                     }}
                     disabled={phase === "grading"}
                     rows={6}
-                    placeholder={`Type or speak your answer in ${getLanguage(current.language).native}…`}
+                    placeholder={t("Type or speak your answer in {0}…", getLanguage(current.language).native)}
                     className="prose-read w-full resize-y field p-4 text-[1.05rem] leading-relaxed"
                   />
-                  {dict.error && <p className="mt-2 text-sm font-semibold text-cherry-deep">{dict.error}</p>}
+                  {dict.error && <p className="mt-2 text-sm font-semibold text-cherry-deep">{t(dict.error)}</p>}
                   {error && phase === "answer" && (
                     <p role="alert" className="mt-2 flex items-center gap-2 text-sm font-semibold text-cherry-deep">
                       <IconAlert size={16} /> {error}
@@ -439,14 +444,14 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                         aria-pressed={dict.listening}
                         disabled={phase === "grading"}
                       >
-                        <IconMic size={20} /> {dict.listening ? "Stop" : "Speak"}
+                        <IconMic size={20} /> {dict.listening ? t("Stop") : t("Speak")}
                       </Button>
                     )}
                     <Button tone="ghost" onClick={() => submit(true)} disabled={phase === "grading"}>
-                      <IconSkip size={18} /> I don’t know
+                      <IconSkip size={18} />{" "}{t("I don’t know")}
                     </Button>
                     <Button className="ml-auto" tone="leaf" onClick={() => submit()} disabled={phase === "grading" || answer.trim().length < 3}>
-                      {phase === "grading" ? "Checking against your material…" : "Check my answer"}
+                      {phase === "grading" ? t("Checking against your material…") : t("Check my answer")}
                     </Button>
                   </div>
                 </Card>
@@ -464,19 +469,20 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
 }
 
 function Frame({ material, progressValue, counter, children }: { material: Material; progressValue: number; counter?: string; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="min-h-dvh">
       <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link
             href={`/material?id=${material.id}`}
-            aria-label="End practice and go back"
+            aria-label={t("End practice and go back")}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-[var(--shadow-soft)] transition hover:bg-paper active:scale-90"
           >
             <IconClose />
           </Link>
           <div className="flex-1">
-            <ProgressBar value={progressValue} tone="bg-leaf" label="Session progress" />
+            <ProgressBar value={progressValue} tone="bg-leaf" label={t("Session progress")} />
           </div>
           {counter && <span className="hidden w-12 text-right font-display font-bold text-ink-soft sm:block">{counter}</span>}
           <LanguagePicker compact />
@@ -488,10 +494,11 @@ function Frame({ material, progressValue, counter, children }: { material: Mater
 }
 
 function Feedback({ material, result, change, onNext, isLast }: { material: Material; result: Result; change: Change | null; onNext: () => void; isLast: boolean }) {
+  const t = useT();
   const { grade } = result;
   const s = grade.score;
   const mood = s >= 80 ? "cheer" : s >= 50 ? "happy" : "hmm";
-  const headline = result.skipped ? "Here's what your material says" : s >= 80 ? "Great answer!" : s >= 50 ? "Good start — a few gaps" : "Not quite yet";
+  const headline = result.skipped ? t("Here's what your material says") : s >= 80 ? t("Great answer!") : s >= 50 ? t("Good start — a few gaps") : t("Not quite yet");
   const tone = s >= 80 ? "bg-leaf-soft" : s >= 50 ? "bg-sky-soft" : "bg-cherry-soft";
   const nextBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => nextBtn.current?.focus(), []);
@@ -514,8 +521,8 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         <div className={cx("flex items-center gap-3 rounded-2xl p-4 font-semibold animate-rise", change.to === "weak" ? "bg-cherry-soft" : "bg-leaf-soft")} role="status">
           {change.to === "weak" ? <IconTarget className="shrink-0 text-cherry-deep" /> : <IconCheckCircle className="shrink-0 text-leaf-deep" />}
           <span>
-            “{change.title}” moved from {STATUS_LABEL[change.from]} to <b>{STATUS_LABEL[change.to]}</b>.
-            {change.to === "weak" ? " It's now on your weak list, and we'll bring it back tomorrow." : ""}
+            {t("“{0}” moved from {1} to {2}.", change.title, t(STATUS_LABEL[change.from]), t(STATUS_LABEL[change.to]))}
+            {change.to === "weak" ? t(" It's now on your weak list, and we'll bring it back tomorrow.") : ""}
           </span>
         </div>
       )}
@@ -524,7 +531,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         {grade.right.length > 0 && (
           <Card>
             <p className="mb-2 flex items-center gap-2 t-head text-leaf-deep">
-              <IconCheckCircle /> What you got right
+              <IconCheckCircle />{" "}{t("What you got right")}
             </p>
             <ul className="space-y-1.5">
               {grade.right.map((r, i) => (
@@ -538,7 +545,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         {grade.missing.length > 0 && (
           <Card>
             <p className="mb-2 flex items-center gap-2 t-head text-cherry-deep">
-              <IconAlert /> {result.skipped ? "Key points" : "What was missing"}
+              <IconAlert /> {result.skipped ? t("Key points") : t("What was missing")}
             </p>
             <ul className="space-y-1.5">
               {grade.missing.map((r, i) => (
@@ -554,7 +561,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
       {grade.notCovered.length > 0 && (
         <Card className="bg-grape-soft">
           <p className="mb-1 flex items-center gap-2 font-bold">
-            <IconMinusCircle className="text-grape-deep" /> Not in your material, so not counted
+            <IconMinusCircle className="text-grape-deep" />{" "}{t("Not in your material, so not counted")}
           </p>
           <ul className="list-inside list-disc text-sm">
             {grade.notCovered.map((r, i) => (
@@ -568,14 +575,14 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
 
       {result.answer && (
         <details className="rounded-2xl bg-white p-4 shadow-[var(--shadow-soft)]">
-          <summary className="cursor-pointer font-bold">Compare with a model answer</summary>
+          <summary className="cursor-pointer font-bold">{t("Compare with a model answer")}</summary>
           <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
             <div className="rounded-xl bg-paper p-3">
-              <p className="mb-1 font-bold text-ink-soft">You wrote</p>
+              <p className="mb-1 font-bold text-ink-soft">{t("You wrote")}</p>
               <p className="whitespace-pre-wrap">{result.answer}</p>
             </div>
             <div className="rounded-xl bg-leaf-soft p-3">
-              <p className="mb-1 font-bold text-ink-soft">From your material</p>
+              <p className="mb-1 font-bold text-ink-soft">{t("From your material")}</p>
               <p>{result.question.referenceAnswer}</p>
             </div>
           </div>
@@ -584,7 +591,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
 
       <div className="sticky bottom-3 flex justify-end lg:static">
         <Button ref={nextBtn} size="lg" onClick={onNext} className="w-full sm:w-auto">
-          {isLast ? "See my results" : "Next question"} <IconArrowRight size={22} />
+          {isLast ? t("See my results") : t("Next question")} <IconArrowRight size={22} />
         </Button>
       </div>
     </div>
@@ -592,6 +599,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
 }
 
 function TopicPanel({ material, focusTopicId, changes }: { material: Material; focusTopicId?: string; changes: Change[] }) {
+  const t = useT();
   const progress = useProgress(material);
   const weak = progress.filter((p) => p.status === "weak");
   const [open, setOpen] = useState(false);
@@ -623,12 +631,10 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
 
   return (
     <>
-      <aside className="hidden lg:block" aria-label="Your topics, updated live">
+      <aside className="hidden lg:block" aria-label={t("Your topics, updated live")}>
         <Card className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto p-4">
-          <p className="t-head">Your topics</p>
-          <p className="mb-3 text-sm text-ink-soft">
-            {weak.length ? `${weak.length} weak right now` : "No weak topics right now"} · updates as you answer
-          </p>
+          <p className="t-head">{t("Your topics")}</p>
+          <p className="mb-3 text-sm text-ink-soft">{t("{0} · updates as you answer", weak.length ? t("{0} weak right now", weak.length) : t("No weak topics right now"))}</p>
           {list}
         </Card>
       </aside>
@@ -640,9 +646,9 @@ function TopicPanel({ material, focusTopicId, changes }: { material: Material; f
         >
           <span className="flex items-center gap-2">
             <IconTarget size={20} className={weak.length ? "text-cherry-deep" : "text-ink-soft"} />
-            {weak.length ? `Weak topics: ${weak.length}` : "Your topics"}
+            {weak.length ? t("Weak topics: {0}", weak.length) : t("Your topics")}
           </span>
-          <span className="text-sm text-ink-soft">{open ? "Hide" : "Show"}</span>
+          <span className="text-sm text-ink-soft">{open ? t("Hide") : t("Show")}</span>
         </button>
         {open && <div className="mt-2 rounded-2xl bg-white p-3 shadow-[var(--shadow-soft)]">{list}</div>}
       </div>
@@ -665,6 +671,7 @@ function Summary({
   mode: Mode;
   lessonNumber: number;
 }) {
+  const t = useT();
   const progress = useProgress(material);
   const answers = useStore((s) => s.answers);
   const sessions = useStore((s) => s.sessions);
@@ -682,7 +689,7 @@ function Summary({
     return m;
   }, [results]);
   const heading =
-    mode === "final" ? "Final check complete!" : mode === "review" ? "Unit review complete!" : lessonNumber ? `Lesson ${lessonNumber} complete!` : "Session complete!";
+    mode === "final" ? t("Final check complete!") : mode === "review" ? t("Unit review complete!") : lessonNumber ? t("Lesson {0} complete!", lessonNumber) : t("Session complete!");
 
   return (
     <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 px-4 py-8 sm:px-6 md:grid-cols-2">
@@ -690,27 +697,25 @@ function Summary({
         <Mascot pose={avg >= 80 ? "trophy" : avg >= 50 ? "jump" : "hero"} size={210} priority />
         <h1 className="t-large">{heading}</h1>
         <p className="text-ink-soft">
-          {avg >= 80 ? "You really understand this." : avg >= 50 ? "Solid progress." : "Good effort — now we know what to work on."}
+          {avg >= 80 ? t("You really understand this.") : avg >= 50 ? t("Solid progress.") : t("Good effort — now we know what to work on.")}
         </p>
         <div className="mt-1 grid w-full max-w-md grid-cols-3 gap-2">
-          <SummaryStat label="XP earned" value={`+${earned}`} tone="border-sun bg-sun-soft" />
-          <SummaryStat label="Average" value={`${avg}`} tone="border-leaf bg-leaf-soft" />
-          <SummaryStat label="Questions" value={`${results.length}`} tone="border-sky bg-sky-soft" />
+          <SummaryStat label={t("XP earned")} value={`+${earned}`} tone="border-sun bg-sun-soft" />
+          <SummaryStat label={t("Average")} value={`${avg}`} tone="border-leaf bg-leaf-soft" />
+          <SummaryStat label={t("Questions")} value={`${results.length}`} tone="border-sky bg-sky-soft" />
         </div>
       </div>
 
       <div className={cx("rounded-3xl p-5", levelUp ? "bg-grape-deep text-white" : "border-2 border-line bg-white")}>
-        <p className="t-head">{levelUp ? `Level up! You’re now level ${after.level}` : `Level ${after.level}`}</p>
+        <p className="t-head">{levelUp ? t("Level up! You’re now level {0}", after.level) : t("Level {0}", after.level)}</p>
         <div className={cx("mt-3 h-4 overflow-hidden rounded-full", levelUp ? "bg-white/25" : "bg-ink/10")}>
           <div className={cx("h-full rounded-full transition-all duration-700", levelUp ? "bg-sun" : "bg-grape")} style={{ width: `${Math.round(after.progress * 100)}%` }} />
         </div>
-        <p className={cx("mt-1.5 text-sm", levelUp ? "text-white/85" : "text-ink-soft")}>
-          {after.xpIntoLevel}/{after.xpForNext} XP · {after.xpForNext - after.xpIntoLevel} to level {after.level + 1}
-        </p>
+        <p className={cx("mt-1.5 text-sm", levelUp ? "text-white/85" : "text-ink-soft")}>{t("{0}/{1} XP · {2} to level {3}", after.xpIntoLevel, after.xpForNext, after.xpForNext - after.xpIntoLevel, after.level + 1)}</p>
       </div>
 
       <div className="card p-5">
-        <p className="mb-2 t-head">{changes.length ? "What changed" : "This session"}</p>
+        <p className="mb-2 t-head">{changes.length ? t("What changed") : t("This session")}</p>
         {changes.length > 0 ? (
           <ul className="space-y-2">
             {changes.map((c) => (
@@ -734,15 +739,15 @@ function Summary({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-2">
         <LinkButton href={`/material?id=${material.id}`} size="lg">
-          Continue the path <IconArrowRight size={20} />
+          {t("Continue the path")}{" "}<IconArrowRight size={20} />
         </LinkButton>
         {weak.length > 0 ? (
           <LinkButton href={`/practice?id=${material.id}&mode=weak&r=${stamp}`} tone="cherry" size="lg">
-            <IconTarget size={22} /> Practise weak topics
+            <IconTarget size={22} />{" "}{t("Practise weak topics")}
           </LinkButton>
         ) : (
           <LinkButton href="/home" tone="white" size="lg">
-            Back home
+            {t("Back home")}
           </LinkButton>
         )}
       </div>

@@ -15,6 +15,7 @@ import { Mascot } from "@/components/mascot";
 import { SourceDrawer } from "@/components/source";
 import { Button, LinkButton, Segmented, StatusChip, cx } from "@/components/ui";
 import { IconArrowLeft, IconBook, IconCheckCircle, IconFile, IconHeadphones, IconNext, IconPause, IconPlay, IconPrev, IconRefresh, IconSpark } from "@/components/icons";
+import { useT } from "@/lib/i18n";
 
 type Mode = "explain" | "original";
 
@@ -39,24 +40,26 @@ function Step({ n, done, active, title, body }: { n: number; done: boolean; acti
 }
 
 export function ListenView() {
+  const t = useT();
   const params = useSearchParams();
   const ready = useStore((s) => s.ready);
   const material = useMaterial(params.get("id"));
   const topicId = params.get("topic");
-  if (!ready) return <Loading label="Getting your audio ready" />;
+  if (!ready) return <Loading label={t("Getting your audio ready")} />;
   const topic = material?.topics.find((t) => t.id === topicId) ?? material?.topics[0];
   if (!material || !topic)
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
         <Mascot mood="hmm" size={110} />
-        <h1 className="font-display text-2xl">We can’t find that topic</h1>
-        <LinkButton href="/home">Back home</LinkButton>
+        <h1 className="font-display text-2xl">{t("We can’t find that topic")}</h1>
+        <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
   return <Player key={material.id + topic.id} material={material} topic={topic} />;
 }
 
 function Player({ material, topic }: { material: Material; topic: Topic }) {
+  const t = useT();
   const router = useRouter();
   const language = useStore((s) => s.settings.language);
   const readTopics = useStore((s) => s.profile.readTopics) ?? [];
@@ -89,9 +92,9 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
         setParts(r.data.parts);
         setPartsLang(language);
       })
-      .catch((e) => setError(e instanceof ApiError ? e.message : "We couldn’t make the audio explanation."))
+      .catch((e) => setError(e instanceof ApiError ? t(e.message) : t("We couldn’t make the audio explanation.")))
       .finally(() => setLoading(false));
-  }, [mode, topic, language, pages, material]);
+  }, [mode, topic, language, pages, material, t]);
 
   const segments: Segment[] = useMemo(() => {
     if (mode === "explain") {
@@ -139,43 +142,41 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
       <div className="min-w-0">
         <div className="mb-3 flex items-center justify-between gap-2">
           <Link href={`/material?id=${material.id}`} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-white/85 px-4 font-bold text-ink-soft hover:text-ink">
-            <IconArrowLeft size={18} /> Path
+            <IconArrowLeft size={18} />{" "}{t("Path")}
           </Link>
           <LanguagePicker compact />
         </div>
 
         {/* player */}
-        <section className="card p-4 sm:p-5" aria-label="Audio player">
+        <section className="card p-4 sm:p-5" aria-label={t("Audio player")}>
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
               <Mascot pose={loading ? "think" : narrator.playing ? "dance" : "wave"} size={168} priority className="max-sm:h-24! max-sm:w-24!" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="inline-flex items-center gap-1.5 t-foot text-brand">
-                <IconHeadphones size={16} /> Read or listen · Topic {index + 1} of {material.topics.length}
+                <IconHeadphones size={16} />{" "}{t("Read or listen · Topic {0} of {1}", index + 1, material.topics.length)}
               </p>
               <h1 className="mt-1 t-large max-sm:text-2xl">{topic.title}</h1>
-              <p className="mt-1 text-sm text-ink-soft">
-                {material.title} · about {minutes} min
-              </p>
+              <p className="mt-1 text-sm text-ink-soft">{t("{0} · about {1} min", material.title, minutes)}</p>
             </div>
           </div>
 
           <Segmented
             className="mt-4"
-            label="What to listen to"
+            label={t("What to listen to")}
             value={mode}
             onChange={(v) => {
               narrator.pause();
               setMode(v);
             }}
             options={[
-              { value: "explain", label: "Studdy explains", icon: <IconSpark size={18} /> },
-              { value: "original", label: "My material", icon: <IconBook size={18} /> },
+              { value: "explain", label: t("Studdy explains"), icon: <IconSpark size={18} /> },
+              { value: "original", label: t("My material"), icon: <IconBook size={18} /> },
             ]}
           />
 
-          <div className="mt-4 h-3 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Listening progress">
+          <div className="mt-4 h-3 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={t("Listening progress")}>
             <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
 
@@ -184,7 +185,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               <button
                 onClick={() => narrator.jump(narrator.index - 1)}
                 disabled={!segments.length}
-                aria-label="Previous sentence"
+                aria-label={t("Previous sentence")}
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink-soft transition hover:bg-brand-soft active:scale-90 disabled:opacity-40"
               >
                 <IconPrev size={20} />
@@ -192,7 +193,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               <button
                 onClick={() => (narrator.playing ? narrator.pause() : narrator.play())}
                 disabled={!segments.length || !narrator.supported}
-                aria-label={narrator.playing ? "Pause" : "Play"}
+                aria-label={narrator.playing ? t("Pause") : t("Play")}
                 className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white shadow-[var(--shadow-lift)] transition hover:scale-105 active:scale-90 disabled:opacity-50"
               >
                 {narrator.playing ? <IconPause size={28} /> : <IconPlay size={28} />}
@@ -200,7 +201,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               <button
                 onClick={() => narrator.jump(narrator.index + 1)}
                 disabled={!segments.length}
-                aria-label="Next sentence"
+                aria-label={t("Next sentence")}
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink-soft transition hover:bg-brand-soft active:scale-90 disabled:opacity-40"
               >
                 <IconNext size={20} />
@@ -208,7 +209,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
             </div>
             <div className="w-full sm:w-72">
               <Segmented
-                label="Speed"
+                label={t("Speed")}
                 value={rate}
                 onChange={(v) => {
                   setRate(v);
@@ -222,21 +223,21 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               />
             </div>
           </div>
-          {!narrator.supported && <p className="mt-3 text-sm font-bold text-cherry-deep">Your browser can’t read text aloud. Try Chrome, Edge or Safari.</p>}
+          {!narrator.supported && <p className="mt-3 text-sm font-bold text-cherry-deep">{t("Your browser can’t read text aloud. Try Chrome, Edge or Safari.")}</p>}
           {narrator.playing && current && <p className="sr-only" aria-live="polite">{current.text}</p>}
         </section>
 
         {/* transcript */}
-        <section className="mt-4 card p-4 sm:p-5" aria-label="Transcript">
+        <section className="mt-4 card p-4 sm:p-5" aria-label={t("Transcript")}>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="t-head">Transcript</h2>
-            <span className="text-xs font-bold text-ink-faint">Tap a sentence to start there</span>
+            <h2 className="t-head">{t("Transcript")}</h2>
+            <span className="text-xs font-bold text-ink-faint">{t("Tap a sentence to start there")}</span>
           </div>
           {mode === "explain" && loading && (
             <div className="flex flex-col items-center gap-2 py-10 text-center" role="status">
               <Mascot pose="juggle" size={130} />
-              <p className="font-bold">Studdy is preparing an explanation of “{topic.title}”…</p>
-              <p className="text-sm text-ink-soft">Using only {unit} {topic.pageStart}–{topic.pageEnd} of your material</p>
+              <p className="font-bold">{t("Studdy is preparing an explanation of “{0}”…", topic.title)}</p>
+              <p className="text-sm text-ink-soft">{t("Using only {0} {1}–{2} of your material", unit, topic.pageStart, topic.pageEnd)}</p>
             </div>
           )}
           {mode === "explain" && error && !loading && (
@@ -251,7 +252,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                   setTimeout(() => setMode("explain"), 0);
                 }}
               >
-                <IconRefresh size={18} /> Try again
+                <IconRefresh size={18} />{" "}{t("Try again")}
               </Button>
             </div>
           )}
@@ -284,7 +285,7 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                       >
                         {part?.citation.verified ? <IconCheckCircle size={14} className="text-leaf-deep" /> : <IconFile size={14} />}
                         {unit} {page}
-                        {part?.citation.verified ? " · quote checked" : ""}
+                        {part?.citation.verified ? t(" · quote checked") : ""}
                       </button>
                     )}
                   </div>
@@ -292,9 +293,9 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               })}
               {segments.length > 0 && (
                 <div className="mt-4 flex flex-col items-center gap-3 border-t-2 border-line pt-6 text-center">
-                  <p className="t-title">That’s the whole topic</p>
+                  <p className="t-title">{t("That’s the whole topic")}</p>
                   <Button size="lg" onClick={practise}>
-                    I’ve got it, start practice
+                    {t("I’ve got it, start practice")}
                   </Button>
                 </div>
               )}
@@ -306,15 +307,15 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
       <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
         <div className="card p-5">
           <ol className="flex flex-col gap-3">
-            <Step n={1} done={read} active={!read} title="Read or listen" body="Read the text, or let Studdy read it to you." />
-            <Step n={2} done={status !== "new"} active={read} title="Practise" body="Four questions on what you just learned." />
+            <Step n={1} done={read} active={!read} title={t("Read or listen")} body={t("Read the text, or let Studdy read it to you.")} />
+            <Step n={2} done={status !== "new"} active={read} title={t("Practise")} body={t("Four questions on what you just learned.")} />
           </ol>
           {read ? (
             <Button onClick={practise} className="mt-4 w-full">
-              Practise this topic
+              {t("Practise this topic")}
             </Button>
           ) : (
-            <p className="mt-4 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-bold text-brand-deep">Practice opens at the end of the text.</p>
+            <p className="mt-4 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-bold text-brand-deep">{t("Practice opens at the end of the text.")}</p>
           )}
           {status !== "new" && <StatusChip status={status} className="mt-3" />}
         </div>
@@ -324,14 +325,14 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
               <IconHeadphones size={22} />
             </span>
             <span className="min-w-0">
-              <span className="block t-foot text-ink-soft">Up next</span>
+              <span className="block t-foot text-ink-soft">{t("Up next")}</span>
               <span className="block truncate font-bold">{next.title}</span>
             </span>
           </Link>
         )}
         <div className="flex flex-col items-center text-center">
           <Mascot pose="sleep" size={150} />
-          <p className="rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold">Too tired to read? Just listen, the text follows along.</p>
+          <p className="rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold">{t("Too tired to read? Just listen, the text follows along.")}</p>
         </div>
       </aside>
 

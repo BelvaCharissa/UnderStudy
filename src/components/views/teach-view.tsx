@@ -14,19 +14,22 @@ import { Mascot, type Pose } from "@/components/mascot";
 import { SourceDrawer } from "@/components/source";
 import { Button, LinkButton, Spinner, cx } from "@/components/ui";
 import { IconArrowLeft, IconCheck, IconCheckCircle, IconFile, IconMic, IconClose } from "@/components/icons";
+import { playSound } from "@/lib/sound";
+import { useT } from "@/lib/i18n";
 
 export function TeachView() {
+  const t = useT();
   const params = useSearchParams();
   const ready = useStore((s) => s.ready);
   const material = useMaterial(params.get("id"));
   const progress = useProgress(material);
-  if (!ready) return <Loading label="Waking Studdy up" />;
+  if (!ready) return <Loading label={t("Waking Studdy up")} />;
   if (!material)
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-5 py-20 text-center">
         <Mascot pose="dizzy" size={150} />
-        <h1 className="t-title">We can’t find that material</h1>
-        <LinkButton href="/home">Back home</LinkButton>
+        <h1 className="t-title">{t("We can’t find that material")}</h1>
+        <LinkButton href="/home">{t("Back home")}</LinkButton>
       </div>
     );
   // Without a topic in the link, start with the one that needs the most help.
@@ -38,7 +41,7 @@ export function TeachView() {
       <Link href={`/material?id=${material.id}`} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-white/85 px-4 font-bold text-ink-soft hover:text-ink">
         <IconArrowLeft size={18} /> {material.title}
       </Link>
-      <nav aria-label="Topic" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none">
+      <nav aria-label={t("Topic")} className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none">
         {material.topics.map((t) => (
           <Link
             key={t.id}
@@ -58,6 +61,7 @@ export function TeachView() {
 type Phase = "loading" | "spot" | "fix" | "marking" | "done";
 
 function Round({ material, topic }: { material: Material; topic: Topic }) {
+  const t = useT();
   const language = useStore((s) => s.settings.language);
   const [phase, setPhase] = useState<Phase>("loading");
   const [slip, setSlip] = useState<Slip | null>(null);
@@ -86,7 +90,7 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
       setSlip(r.data);
       setPhase("spot");
     } catch (e) {
-      setError((e as Error).message);
+      setError(t((e as Error).message));
     }
   }
 
@@ -102,42 +106,55 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
     dict.stop();
     setPhase("marking");
     setError(null);
-    const prompt = `${TEACH_PREFIX} “${slip.lines[slip.wrongLine]}” What is wrong with that, and what is right?`;
+    const prompt = t("{0} “{1}” What is wrong with that, and what is right?", TEACH_PREFIX, slip.lines[slip.wrongLine]);
     try {
       const r = await api.grade({ question: { prompt, type: "spot_mistake", referenceAnswer: slip.correction, rubric: [slip.correction] }, answer: text, pages, language });
       setGrade(r.data);
       await addAnswer({ id: uid("a"), materialId: material.id, topicId: topic.id, questionId: uid("q"), question: prompt, type: "spot_mistake", answer: text.trim(), grade: r.data, at: Date.now() });
+      if (r.data.score >= 60) playSound("lesson");
       setPhase("done");
     } catch (e) {
-      setError((e as Error).message);
+      setError(t((e as Error).message));
       setPhase("fix");
     }
   }
 
+  // Language switch mid-round: translate the lines on screen instead of starting over.
+  const slipLanguage = useRef(language);
+  useEffect(() => {
+    if (!slip || slipLanguage.current === language) return;
+    const from = slipLanguage.current;
+    slipLanguage.current = language;
+    api
+      .translate({ texts: [...slip.lines, slip.correction], language })
+      .then((r) => setSlip((s) => (s === slip ? { ...slip, lines: r.data.slice(0, slip.lines.length), correction: r.data[slip.lines.length] } : s)))
+      .catch(() => (slipLanguage.current = from));
+  }, [language, slip]);
+
   const misses = cleared.length;
   const good = (grade?.score ?? 0) >= 60;
   const studdy: { pose: Pose; says: string } = {
-    loading: { pose: "highlight" as Pose, says: `Today I’m the one explaining “${topic.title}”. Let me get my notes…` },
-    spot: { pose: (misses ? "think" : "juggle") as Pose, says: misses ? "Hmm, I’m sure about that one. Which line is wrong?" : "I learned this all by myself! But one of these lines is wrong. Can you catch it?" },
-    fix: { pose: "dizzy" as Pose, says: "Oh no, that’s wrong? Then teach me. What should I have said?" },
-    marking: { pose: "think" as Pose, says: "Wait, let me check that with the book…" },
-    done: { pose: (good ? "trophy" : "detective") as Pose, says: good ? "Now I get it! Thank you, teacher." : "I think part of it is still missing. Look at what the book says." },
+    loading: { pose: "highlight" as Pose, says: t("Today I’m the one explaining “{0}”. Let me get my notes…", topic.title) },
+    spot: { pose: (misses ? "think" : "juggle") as Pose, says: misses ? t("Hmm, I’m sure about that one. Which line is wrong?") : t("I learned this all by myself! But one of these lines is wrong. Can you catch it?") },
+    fix: { pose: "dizzy" as Pose, says: t("Oh no, that’s wrong? Then teach me. What should I have said?") },
+    marking: { pose: "think" as Pose, says: t("Wait, let me check that with the book…") },
+    done: { pose: (good ? "trophy" : "detective") as Pose, says: good ? t("Now I get it! Thank you, teacher.") : t("I think part of it is still missing. Look at what the book says.") },
   }[phase];
 
   return (
-    <section aria-label={`Teach Studdy: ${topic.title}`} className="mt-5">
+    <section aria-label={t("Teach Studdy: {0}", topic.title)} className="mt-5">
       <div className="flex items-center gap-2 sm:gap-4">
         <Mascot pose={studdy.pose} size={190} priority className="max-sm:h-28! max-sm:w-28!" />
         <div className="relative min-w-0 flex-1 rounded-3xl bg-white p-5 shadow-[var(--shadow-soft)]" aria-live="polite">
           <span aria-hidden="true" className="absolute -left-2 top-1/2 h-5 w-5 -translate-y-1/2 rotate-45 bg-white" />
-          <h1 className="t-foot relative text-brand">Teach Studdy</h1>
+          <h1 className="t-foot relative text-brand">{t("Teach Studdy")}</h1>
           <p className="t-title relative mt-1">{studdy.says}</p>
         </div>
       </div>
 
       {phase === "loading" && !error && (
         <p role="status" className="mt-8 flex items-center justify-center gap-2 font-bold">
-          <Spinner /> Writing an explanation with one hidden mistake
+          <Spinner />{" "}{t("Writing an explanation with one hidden mistake")}
         </p>
       )}
 
@@ -171,7 +188,7 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
       {(phase === "fix" || phase === "marking") && (
         <div className="card mt-5 animate-rise p-5">
           <label className="t-head block" htmlFor="teach-answer">
-            Teach it in your own words
+            {t("Teach it in your own words")}
           </label>
           <textarea
             id="teach-answer"
@@ -181,17 +198,17 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
             onChange={(e) => setText(e.target.value)}
             disabled={phase === "marking"}
             className="field mt-2 w-full p-4"
-            placeholder="Actually, Studdy…"
+            placeholder={t("Actually, Studdy…")}
           />
           <div className="mt-3 flex items-center gap-3">
             <Button size="lg" onClick={teach} disabled={phase === "marking" || text.trim().length < 3} className="flex-1 sm:flex-none">
-              {phase === "marking" ? <Spinner /> : "Teach Studdy"}
+              {phase === "marking" ? <Spinner /> : t("Teach Studdy")}
             </Button>
             {dict.supported && (
               <button
                 type="button"
                 onClick={dict.listening ? dict.stop : dict.start}
-                aria-label={dict.listening ? "Stop dictation" : "Speak your answer"}
+                aria-label={dict.listening ? t("Stop dictation") : t("Speak your answer")}
                 aria-pressed={dict.listening}
                 className={cx("flex h-14 w-14 items-center justify-center rounded-full transition active:scale-90", dict.listening ? "animate-pulse bg-cherry-deep text-white" : "bg-brand-soft text-brand")}
               >
@@ -204,12 +221,10 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
 
       {phase === "done" && slip && grade && (
         <div className="card mt-5 animate-rise p-5 sm:p-6">
-          <p className="t-title">
-            {grade.score}/100, +{xpForAnswer(grade.score)} XP
-          </p>
+          <p className="t-title">{t("{0}/100, +{1} XP", grade.score, xpForAnswer(grade.score))}</p>
           <p className="mt-2">{grade.explanation}</p>
           <p className="mt-4 rounded-2xl bg-leaf-soft px-4 py-3">
-            <b>What’s right: </b>
+            <b>{t("What’s right:")}{" "}</b>
             {slip.correction}
           </p>
           {slip.citation.quote && (
@@ -217,17 +232,17 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
               <span className="flex items-center gap-1.5 text-sm font-bold text-sky-deep">
                 {slip.citation.verified ? <IconCheckCircle size={16} className="text-leaf-deep" /> : <IconFile size={16} />}
                 {unit} {slip.citation.page}
-                {slip.citation.verified ? ", quote checked against your material" : ""}
+                {slip.citation.verified ? t(", quote checked against your material") : ""}
               </span>
               <span className="mt-1 block">“{slip.citation.quote}”</span>
             </button>
           )}
           <div className="mt-5 flex flex-wrap gap-3">
             <Button size="lg" onClick={start}>
-              Another round
+              {t("Another round")}
             </Button>
             <LinkButton href={`/material?id=${material.id}`} size="lg" tone="white">
-              Back to the map
+              {t("Back to the map")}
             </LinkButton>
           </div>
         </div>
@@ -238,7 +253,7 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
           <span className="flex-1">{error}</span>
           {phase === "loading" && (
             <Button size="sm" onClick={start}>
-              Try again
+              {t("Try again")}
             </Button>
           )}
         </div>
