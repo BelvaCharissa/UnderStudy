@@ -3,24 +3,42 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMaterial, useProgress } from "@/lib/hooks";
 import { deleteMaterial, updateProfile, useStore } from "@/lib/store";
 import { isDue } from "@/lib/mastery";
-import { buildPath, LESSONS_PER_TOPIC, nodeHref, nodeXp, type PathNode, type Unit } from "@/lib/path";
+import { buildPath, LESSONS_PER_TOPIC, needsReading, nodeHref, nodeXp, type PathNode, type Unit } from "@/lib/path";
 import { countdownLabel, daysUntil } from "@/lib/plan";
 import { dayKey } from "@/lib/gamification";
 import { Loading } from "@/components/shell";
 import { Mascot } from "@/components/mascot";
+import { Art } from "@/components/art";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
-import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
 
 /** Horizontal offsets (in % of the map width) that make the climb wind left and right. */
 const WAVE = [0, 17, 24, 13, -8, -20, -24, -12];
 
+const TOPIC_DOT = { new: "bg-brand-soft text-brand-deep", weak: "bg-cherry-deep text-white", learning: "bg-sun text-ink", strong: "bg-leaf-deep text-white" };
+const TOPIC_WORD = { new: "Not started", weak: "Needs work", learning: "Getting there", strong: "Strong" };
+
 const UNIT_TONE = ["bg-[#58cf74]", "bg-sky", "bg-grape", "bg-bubblegum", "bg-orange", "bg-sun"];
 const UNIT_SHADOW = ["var(--color-leaf-deep)", "var(--color-sky-deep)", "var(--color-grape-deep)", "#b83480", "var(--color-orange-deep)", "#b98700"];
+
+/** A preview of the map with the first two levels finished. It changes nothing in the learner's progress. */
+function examplePath(path: ReturnType<typeof buildPath>): ReturnType<typeof buildPath> {
+  let i = 0;
+  const units = path.units.map((u) => ({
+    ...u,
+    nodes: u.nodes.map((n): PathNode => {
+      const at = i++;
+      const state = at < 2 ? "done" : at === 2 ? "current" : "locked";
+      return n.type === "topic" ? { ...n, state, lessonsDone: at < 2 ? LESSONS_PER_TOPIC : at === 2 ? 1 : 0 } : { ...n, state };
+    }),
+  }));
+  return { ...path, units, completed: 2 };
+}
 
 /** One step of the climb: a world sign or a playable level. */
 type Step = { kind: "sign"; unit: Unit; index: number } | { kind: "level"; node: PathNode; unitIndex: number; level: number };
@@ -28,7 +46,6 @@ type Step = { kind: "sign"; unit: Unit; index: number } | { kind: "level"; node:
 export function MaterialView() {
   const params = useSearchParams();
   const id = params.get("id");
-  const isNew = params.get("new") === "1";
   const router = useRouter();
   const ready = useStore((s) => s.ready);
   const material = useMaterial(id);
@@ -42,21 +59,30 @@ export function MaterialView() {
   const [sourcePage, setSourcePage] = useState<number | null>(null);
   const [today] = useState(() => dayKey(Date.now()));
 
-  const path = useMemo(() => (material ? buildPath(material, progress, sessions) : null), [material, progress, sessions]);
+  const readTopics = useStore((s) => s.profile.readTopics);
+  const [example, setExample] = useState(false);
+
+  const path = useMemo(() => {
+    if (!material) return null;
+    const real = buildPath(material, progress, sessions);
+    return example ? examplePath(real) : real;
+  }, [material, progress, sessions, example]);
 
   useEffect(() => {
     if (material && lastMaterialId !== material.id) updateProfile({ lastMaterialId: material.id });
   }, [material, lastMaterialId]);
 
-  // Bring the current node into view once.
+  // The map scrolls inside its own frame, which starts at the bottom (column-reverse).
+  // Only when the learner is already higher up do we move to their level, before the first paint.
+  const mapRef = useRef<HTMLDivElement | null>(null);
   const currentRef = useRef<HTMLDivElement | null>(null);
-  const scrolled = useRef(false);
-  useEffect(() => {
-    if (!scrolled.current && currentRef.current) {
-      scrolled.current = true;
-      currentRef.current.scrollIntoView({ block: "center" });
-    }
-  });
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+    const node = currentRef.current;
+    if (!map || !node) return;
+    const gap = node.getBoundingClientRect().top - map.getBoundingClientRect().top - map.clientHeight * 0.45;
+    if (gap < 0) map.scrollTop += gap;
+  }, [material?.id, ready]);
 
   if (!ready) return <Loading label="Opening your material" />;
   if (!material || !path)
@@ -71,7 +97,6 @@ export function MaterialView() {
 
   const weak = progress.filter((p) => p.status === "weak");
   const due = progress.filter((p) => isDue(p));
-  const strong = progress.filter((p) => p.status === "strong").length;
   const exam = exams.filter((e) => e.materialId === material.id && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const unitLabel = material.kind === "pdf" || material.kind === "sample" ? "p." : "§";
   let level = 0;
@@ -82,39 +107,56 @@ export function MaterialView() {
   const offsetAt = (i: number) => (steps[i].kind === "sign" ? 0 : WAVE[i % WAVE.length]);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-3 py-3 sm:px-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:py-6">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-3 py-3 sm:px-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-6">
       <div className="min-w-0">
-        {/* book switcher and progress stay in reach while climbing */}
-        <div className="sticky top-16 z-20 mb-3 lg:top-3">
-          <nav aria-label="Your books" className="flex gap-2 overflow-x-auto rounded-full bg-white/90 p-1.5 shadow-[var(--shadow-soft)] backdrop-blur-xl scrollbar-none">
-            {materials.map((m) => (
+        {/* the learner's books, always in reach */}
+        <nav aria-label="Your books" className="mb-3 flex gap-3 overflow-x-auto px-1 pb-2 pt-1 scrollbar-none">
+          {[material, ...materials.filter((m) => m.id !== material.id)].map((m) => {
+            const on = m.id === material.id;
+            return (
               <Link
                 key={m.id}
                 href={`/material?id=${m.id}`}
-                aria-current={m.id === material.id ? "page" : undefined}
-                className={cx("flex min-h-10 max-w-56 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-bold transition active:scale-95", m.id === material.id ? "bg-brand text-white" : "text-ink-soft hover:bg-ink/5")}
+                aria-current={on ? "page" : undefined}
+                className={cx(
+                  "flex min-h-15 max-w-64 shrink-0 items-center gap-3 rounded-2xl py-2 pl-3 pr-5 transition active:scale-95",
+                  on ? cx(CARD_BG[m.color], "text-ink shadow-[var(--shadow-lift)] ring-4 ring-white") : "bg-white text-ink-soft shadow-[var(--shadow-soft)] hover:-translate-y-0.5 hover:text-ink",
+                )}
               >
-                <span className={cx("h-4 w-3 shrink-0 rounded-l-[2px] rounded-r", CARD_BG[m.color])} aria-hidden="true" />
-                <span className="truncate">{m.title}</span>
+                <span className={cx("relative h-10 w-8 shrink-0 rounded-l-[3px] rounded-r-lg", on ? "bg-white/75" : CARD_BG[m.color])} aria-hidden="true">
+                  <span className="absolute inset-y-0 left-0 w-1.5 rounded-l-[3px] bg-ink/20" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[1.0625rem] font-extrabold leading-tight">{m.title}</span>
+                  <span className="block truncate text-xs font-bold opacity-80">{m.topics.length} topics</span>
+                </span>
               </Link>
-            ))}
-            <Link href="/add" aria-label="Add another book" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition active:scale-90">
-              <IconPlus size={20} />
-            </Link>
-          </nav>
-        </div>
+            );
+          })}
+          <Link href="/add" className="flex min-h-15 shrink-0 items-center gap-2 rounded-2xl bg-white/60 px-5 font-bold text-brand transition hover:bg-white active:scale-95">
+            <IconPlus size={20} /> Add
+          </Link>
+        </nav>
 
-        {isNew && (
-          <div className="mb-3 flex items-center gap-3 rounded-full bg-white/90 px-5 py-2 font-bold animate-pop">
-            <Mascot pose="trophy" size={56} />
-            {material.topics.length} topics found. Start climbing from the bottom!
-          </div>
+        {path.completed === 0 && sessions.every((x) => x.materialId !== material.id) && !example && (
+          <button onClick={() => setExample(true)} className="mb-1 flex min-h-11 items-center gap-2 rounded-full bg-white/80 px-4 text-sm font-bold text-brand transition hover:bg-white active:scale-95">
+            <IconEye size={18} /> See an example with 2 levels done
+          </button>
+        )}
+        {example && (
+          <p role="status" className="mb-1 flex flex-wrap items-center gap-x-3 rounded-2xl bg-sun px-4 py-2 font-bold">
+            Example only, your own progress hasn’t changed.
+            <button onClick={() => setExample(false)} className="min-h-9 underline">
+              Back to my map
+            </button>
+          </p>
         )}
 
-        {/* the climb: level 1 at the bottom, the castle at the top */}
-        <div className="relative aspect-[9/16] rounded-[2rem] shadow-[var(--shadow-lift)]">
-          <Image src="/scenes/climb.webp" alt="" fill sizes="(min-width: 1024px) 800px, 100vw" priority className="rounded-[2rem] object-cover object-bottom" />
-          <ol className="relative flex min-h-full flex-col-reverse pb-24 pt-[24%]">
+        {/* the climb: level 1 at the bottom, the final check at the top */}
+        <div ref={mapRef} tabIndex={0} aria-label="Level map, level 1 is at the bottom" className="flex h-[calc(100dvh-16rem)] min-h-[26rem] flex-col-reverse overflow-y-auto overflow-x-clip rounded-[2rem] shadow-[var(--shadow-lift)] scrollbar-none lg:h-[calc(100dvh-10.5rem)]">
+          <div className="relative isolate aspect-[9/16] w-full shrink-0">
+          <Image src="/scenes/climb.webp" alt="" fill sizes="(min-width: 1024px) 800px, 100vw" quality={90} priority className="-z-10 object-cover object-bottom" />
+          <ol className="relative flex min-h-full flex-col-reverse pb-14 pt-[24%]">
             {steps.map((step, i) => {
               const offset = offsetAt(i);
               const nextOffset = i + 1 < steps.length ? offsetAt(i + 1) : null;
@@ -125,7 +167,7 @@ export function MaterialView() {
                 <li key={key} className="relative flex min-h-50 flex-1 items-center justify-center" style={{ zIndex: open === key ? 20 : 1 }}>
                   {nextOffset !== null && (
                     <svg className="pointer-events-none absolute inset-x-0 bottom-1/2 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                      <path d={`M ${50 + offset} 100 C ${50 + offset} 55, ${50 + nextOffset} 45, ${50 + nextOffset} 0`} fill="none" stroke="#fff6dc" strokeWidth="18" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
+                      <path d={`M ${50 + offset} 100 C ${50 + offset} 55, ${50 + nextOffset} 45, ${50 + nextOffset} 0`} fill="none" stroke="#fff6dc" strokeWidth="20" strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity="0.9" />
                       <path d={`M ${50 + offset} 100 C ${50 + offset} 55, ${50 + nextOffset} 45, ${50 + nextOffset} 0`} fill="none" stroke={reached ? "var(--color-orange)" : "#d8c79a"} strokeWidth="5" strokeDasharray="2 13" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                     </svg>
                   )}
@@ -142,47 +184,60 @@ export function MaterialView() {
                     </div>
                   )}
                   {step.kind === "level" && open === key && (
-                    <NodePopover node={step.node} level={step.level} above={i < 3} materialId={material.id} unitIndex={step.unitIndex} onClose={() => setOpen(null)} onSource={(n) => setSourcePage(n)} unitLabel={unitLabel} />
+                    <NodePopover node={step.node} level={step.level} above={i < 3}
+                      example={example}
+                      unread={needsReading(material.id, step.node, readTopics)}
+                      href={nodeHref(material.id, step.node, readTopics)} materialId={material.id} unitIndex={step.unitIndex} onClose={() => setOpen(null)} onSource={(n) => setSourcePage(n)} unitLabel={unitLabel} />
                   )}
                 </li>
               );
             })}
           </ol>
+          </div>
         </div>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 px-2 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:px-0 scrollbar-none" aria-label="About this material">
-        <div className="card p-5">
-          <p className="t-foot text-ink-soft">
-            {material.subject ?? kindLabel(material.kind)}, {material.pages.length} {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"}
-          </p>
-          <h1 className="t-title mt-1">{material.title}</h1>
-          <div className="mt-3 flex items-center gap-3">
-            <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/8">
-              <span className="block h-full rounded-full bg-brand transition-all" style={{ width: `${(path.completed / Math.max(1, path.total)) * 100}%` }} />
-            </span>
-            <span className="t-foot">
-              {path.completed}/{path.total}
+      <aside className="flex min-w-0 flex-col gap-4 px-2 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:rounded-3xl lg:px-0 scrollbar-none *:shrink-0" aria-label="About this material">
+        <div className={cx("relative overflow-hidden rounded-3xl p-5 text-ink shadow-[var(--shadow-soft)]", CARD_BG[material.color])}>
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 bg-ink/15" />
+          <div className="flex items-center gap-4 pl-2">
+            <div className="min-w-0 flex-1">
+              <p className="t-foot">
+                {material.subject ?? kindLabel(material.kind)}, {material.pages.length} {material.kind === "pdf" || material.kind === "sample" ? "pages" : "sections"}
+              </p>
+              <h1 className="mt-1 text-balance break-words font-display text-[1.375rem] leading-tight">{material.title}</h1>
+            </div>
+            <span className="relative flex h-18 w-18 shrink-0 items-center justify-center rounded-full bg-white">
+              <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-line)" strokeWidth="9" />
+                {path.completed > 0 && <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-brand)" strokeWidth="9" strokeLinecap="round" pathLength="1" strokeDasharray={`${path.completed / path.total} 1`} />}
+              </svg>
+              <b className="t-head">
+                {path.completed}/{path.total}
+              </b>
             </span>
           </div>
-          <p className="mt-2 text-sm text-ink-soft">
-            {strong} strong, {weak.length} weak
-            {exam && (
-              <b className="text-cherry-deep">
-                {" "}
-                · {exam.title}: {countdownLabel(daysUntil(exam.date, today))}
-              </b>
-            )}
-          </p>
+          {exam && (
+            <p className="ml-2 mt-3 flex w-fit items-center gap-2 rounded-full bg-white/85 py-1 pl-2 pr-4 text-sm font-bold">
+              <Art name="calendar" size={24} /> {exam.title}: {countdownLabel(daysUntil(exam.date, today))}
+            </p>
+          )}
           {material.source?.startsWith("http") && (
-            <a href={material.source} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-bold text-brand hover:underline">
+            <a href={material.source} target="_blank" rel="noreferrer" className="ml-2 mt-3 inline-block text-sm font-bold underline">
               Open the original page
             </a>
           )}
         </div>
+        <Link href={`/teach?id=${material.id}`} className="group flex items-center gap-2 rounded-3xl bg-brand py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
+          <Mascot pose="juggle" size={92} />
+          <span className="min-w-0 flex-1">
+            <b className="t-title block">Teach Studdy</b>
+            <span className="text-sm">Studdy explains and gets one thing wrong. Catch it.</span>
+          </span>
+        </Link>
 
         <div className="flex flex-col gap-3">
-          <LinkButton href={`/ask?id=${material.id}`} tone="brand" className="w-full">
+          <LinkButton href={`/ask?id=${material.id}`} tone="white" className="w-full">
             <IconChat size={20} /> Ask about this material
           </LinkButton>
           {weak.length > 0 && (
@@ -200,34 +255,30 @@ export function MaterialView() {
         <details className="card group p-5" open>
           <summary className="t-head flex cursor-pointer list-none items-center gap-2">
             <IconBook size={20} className="text-brand" /> Topic guide
+            <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm text-brand-deep">
+              {path.completed}/{path.total} done
+            </span>
             <IconArrowRight size={18} className="ml-auto transition group-open:rotate-90" />
           </summary>
-          <ol className="flex flex-col divide-y-2 divide-line">
+          <ol className="mt-3 flex flex-col">
             {material.topics.map((t, i) => {
               const p = progress.find((x) => x.topicId === t.id)!;
+              const last = i === material.topics.length - 1;
               return (
-                <li key={t.id} className="py-2.5">
-                  <div className="flex items-start gap-2">
-                    <span className="mt-0.5 font-display text-sm font-bold text-ink-faint">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold leading-snug">{t.title}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <StatusChip status={p.status} />
-                        <button
-                          onClick={() => setSourcePage(t.pageStart)}
-                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold text-sky-deep hover:bg-sky-soft"
-                        >
-                          <IconFile size={13} /> {unitLabel} {t.pageStart}
-                          {t.pageEnd !== t.pageStart ? `–${t.pageEnd}` : ""}
-                        </button>
-                        {p.score !== null && <span className="text-xs font-bold text-ink-soft">{p.score}/100</span>}
-                        <Link
-                          href={`/listen?id=${material.id}&topic=${t.id}`}
-                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold text-grape-deep hover:bg-grape-soft"
-                        >
-                          <IconHeadphones size={13} /> Listen
-                        </Link>
-                      </div>
+                <li key={t.id} className="relative flex gap-3 pb-5 last:pb-0">
+                  {!last && <span aria-hidden="true" className="absolute bottom-0 left-[1.05rem] top-9 w-0.5 bg-line" />}
+                  <span className={cx("relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold", TOPIC_DOT[p.status])}>{p.status === "strong" ? <IconCheck size={18} /> : i + 1}</span>
+                  <div className="min-w-0 flex-1 pt-1">
+                    <p className="font-bold leading-snug">{t.title}</p>
+                    <p className="text-sm text-ink-soft">{p.score !== null ? `${TOPIC_WORD[p.status]}, ${p.score}/100` : TOPIC_WORD[p.status]}</p>
+                    <div className="mt-1.5 flex gap-2">
+                      <button onClick={() => setSourcePage(t.pageStart)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
+                        <IconFile size={15} /> {unitLabel} {t.pageStart}
+                        {t.pageEnd !== t.pageStart ? `–${t.pageEnd}` : ""}
+                      </button>
+                      <Link href={`/listen?id=${material.id}&topic=${t.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-paper px-3 text-sm font-bold text-brand-deep transition hover:bg-brand-soft active:scale-95">
+                        <IconHeadphones size={15} /> Listen
+                      </Link>
                     </div>
                   </div>
                 </li>
@@ -358,6 +409,9 @@ function NodePopover({
   above,
   materialId,
   unitIndex,
+  example,
+  unread,
+  href,
   onClose,
   onSource,
   unitLabel,
@@ -368,6 +422,10 @@ function NodePopover({
   above: boolean;
   materialId: string;
   unitIndex: number;
+  example: boolean;
+  /** The topic has not been read yet, so reading comes before practice. */
+  unread: boolean;
+  href: string;
   onClose: () => void;
   onSource: (page: number) => void;
   unitLabel: string;
@@ -421,17 +479,20 @@ function NodePopover({
         )}
         {locked ? (
           <span className={buttonClass("white", "md", "pointer-events-none relative mt-3 w-full opacity-60")}>Locked</span>
+        ) : example ? (
+          <p className="mt-3 rounded-2xl bg-sun-soft px-4 py-2 text-sm font-bold">This is only an example.</p>
         ) : (
           <div className="relative mt-3 flex gap-2">
-            <Link href={nodeHref(materialId, node)} className={buttonClass("brand", "md", "flex-1")}>
-              {done ? "Practise again" : node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"} +{nodeXp(node)} XP
+            <Link href={href} className={buttonClass("brand", "md", "flex-1")}>
+              {unread ? "Read or listen first" : done ? "Practise again" : node.type === "topic" && node.lessonsDone > 0 ? "Continue" : "Start"}
+              {!unread && ` +${nodeXp(node)} XP`}
             </Link>
-            {node.type === "topic" && (
+            {node.type === "topic" && !unread && (
               <Link
                 href={`/listen?id=${materialId}&topic=${node.topic.id}`}
                 aria-label={`Listen to ${node.topic.title}`}
                 title="Listen instead of reading"
-                className="flex h-12 w-12 shrink-0 items-center justify-center card text-grape-deep shadow-[var(--shadow-soft)] active:translate-y-[3px] active:shadow-none"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand transition active:scale-90"
               >
                 <IconHeadphones size={22} />
               </Link>
