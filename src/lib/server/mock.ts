@@ -4,7 +4,7 @@
  * can be explored without an API key. It never pretends to be the real tutor.
  */
 import { bm25, chunkPages, contentTokens, splitSentences, verifyQuote } from "../text";
-import type { Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply } from "../types";
+import type { Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply, Slip } from "../types";
 
 export const OCR_PLACEHOLDER = "[Demo mode: add an AI key to read photos and scans.]";
 
@@ -111,5 +111,21 @@ export function ask(input: { question: string; pages: Page[] }, notCovered: stri
     answer: `Demo mode: the closest passage is on page ${c.page}.`,
     citations: [{ page: c.page, quote, verified: true }],
     nearbyTopics: [],
+  };
+}
+
+/** Demo version of "Teach Studdy": real sentences from the material with one of them negated. */
+export function slip(pages: Page[]): Slip {
+  const lines = pages
+    .flatMap((p) => splitSentences(p.text).map((s) => ({ page: p.n, s })))
+    .filter(({ s }) => s.split(" ").length >= 7 && s.split(" ").length <= 35)
+    .slice(0, 4);
+  const wrongLine = Math.min(2, Math.max(0, lines.length - 1));
+  const right = lines[wrongLine] ?? { page: pages[0]?.n ?? 1, s: "" };
+  return {
+    lines: lines.map(({ s }, i) => (i === wrongLine ? negate(s) : s)),
+    wrongLine,
+    correction: right.s,
+    citation: { page: right.page, quote: right.s, verified: true },
   };
 }

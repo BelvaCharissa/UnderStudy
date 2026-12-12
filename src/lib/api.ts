@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiEnvelope, Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply } from "./types";
+import type { AiEnvelope, Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -56,5 +56,6 @@ export const api = {
   fetchUrl: (b: { url: string }) => post<{ title: string; pages: Page[] }>("/api/fetch-url", b),
   explain: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string }) =>
     post<AiEnvelope<{ parts: { text: string; citation: Citation }[] }>>("/api/explain", b),
+  teach: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string; avoid: string[] }) => post<AiEnvelope<Slip>>("/api/teach", b),
   ocr: (b: { images: { data: string; mediaType: string }[] }) => post<AiEnvelope<string[]>>("/api/ocr", b),
 };

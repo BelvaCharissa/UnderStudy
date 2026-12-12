@@ -3,7 +3,7 @@ import { runObject, aiEnabled } from "./ai";
 import * as mock from "./mock";
 import { getLanguage, NOT_COVERED } from "../languages";
 import { bm25, chunkPages, pagesForPrompt, totalChars, verifyQuote } from "../text";
-import type { Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply } from "../types";
+import type { Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "../types";
 import { QUESTION_TYPE_LABEL } from "../types";
 
 export interface EngineResult<T> {
@@ -385,4 +385,46 @@ ${pagesForPrompt(input.pages, 60_000)}`,
     demo: false,
     model,
   };
+}
+
+/* ------------------------------------------------------------------- teach */
+
+const SlipSchema = z.object({
+  lines: z.array(z.string()).min(4).max(5).describe("What Studdy says, one or two short sentences per line"),
+  wrongLine: z.number().int().describe("Number of the one line that is wrong, starting at 1"),
+  correction: z.string().describe("The wrong line rewritten so that it is right, using only the material"),
+  citation: z.object({
+    page: z.number().int(),
+    quote: z.string().describe("A verbatim sentence from the material that proves the correction, in its original language"),
+  }),
+});
+
+/**
+ * "Teach Studdy": the roles are swapped. Studdy explains a topic with exactly one planted mistake,
+ * and the learner has to catch it and teach the right version.
+ */
+export async function makeSlip(input: { topic: { title: string; summary: string }; pages: Page[]; language: string; avoid: string[] }): Promise<EngineResult<Slip>> {
+  if (!aiEnabled) return { data: mock.slip(input.pages), demo: true };
+  const { data, model } = await runObject({
+    schema: SlipSchema,
+    temperature: 0.8,
+    system:
+      "You write lines for Studdy, an eager student who explains a topic to the learner and gets exactly one thing wrong. Every other line must be true according to the material. Use ONLY the material given.",
+    prompt: `Topic: ${input.topic.title}
+What it covers: ${input.topic.summary}
+
+Write 4 or 5 lines in ${lang(input.language)} in which Studdy explains this topic, first person, friendly and simple, under 30 words each.
+- Exactly ONE line contains a mistake: a believable misunderstanding a real student could have (swapped cause and effect, the wrong role, a wrong condition). Not a typo, not an absurd claim, not a changed page number.
+- The mistake must clearly contradict a sentence in the material, so it can be proved.
+- All the other lines must be fully correct. Do not hint at which line is wrong.
+- Vary where the wrong line is; it should not always be the last one.
+- The citation quote is copied word for word from the material, in its original language, at most 40 words.
+${input.avoid.length ? `Do not reuse these earlier mistakes:\n- ${input.avoid.join("\n- ")}` : ""}
+
+MATERIAL:
+${pagesForPrompt(input.pages, 40_000)}`,
+  });
+  const wrongLine = data.wrongLine - 1;
+  if (!data.lines[wrongLine]) throw new Error("The planted mistake points at a line that does not exist");
+  return { data: { lines: data.lines, wrongLine, correction: data.correction, citation: citationFrom(data.citation, input.pages) }, demo: false, model };
 }

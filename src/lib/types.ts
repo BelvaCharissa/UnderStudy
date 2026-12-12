@@ -97,6 +97,15 @@ export interface TopicProgress {
   lastAt: number | null;
 }
 
+/** Studdy's explanation with one planted mistake, for "Teach Studdy". */
+export interface Slip {
+  lines: string[];
+  /** index of the wrong line */
+  wrongLine: number;
+  correction: string;
+  citation: Citation;
+}
+
 export interface TutorReply {
   covered: boolean;
   answer: string;
@@ -129,6 +138,8 @@ export interface Profile {
   onboarded: boolean;
   createdAt: number;
   lastMaterialId?: string;
+  /** "materialId:topicId" for every topic the learner has read or listened to */
+  readTopics?: string[];
 }
 
 /** A finished practice session (one lesson on the path). */
