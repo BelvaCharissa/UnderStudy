@@ -8,7 +8,7 @@ import { createMaterial, type Article } from "@/lib/library";
 import { STARTERS } from "@/lib/sample";
 import { useStore } from "@/lib/store";
 import { textToSections } from "@/lib/text";
-import type { MaterialKind, Page } from "@/lib/types";
+import type { Material, MaterialKind, Page } from "@/lib/types";
 import { getLanguage } from "@/lib/languages";
 import { Mascot, type Pose } from "@/components/mascot";
 import { PageHeader } from "@/components/shell";
@@ -62,6 +62,7 @@ export function AddView() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState<Material | null>(null);
 
   const active = SOURCES.find((x) => x.value === source)!;
 
@@ -88,9 +89,37 @@ export function AddView() {
     }
     await run("Finding the topics in your material", async () => {
       const m = await createMaterial({ ...draft, pages, language, count });
-      router.push(`/material?id=${m.id}&new=1`);
+      setAdded(m);
+      setDraft(null);
     });
   }
+
+  if (added)
+    return (
+      <div className="mx-auto flex max-w-xl flex-col items-center px-5 py-8 text-center sm:py-14" role="status">
+        <Mascot pose="trophy" size={230} priority className="max-sm:h-44! max-sm:w-44!" />
+        <h1 className="t-large mt-4">It’s on your shelf!</h1>
+        <p className="mt-2 text-lg text-ink-soft">
+          Studdy found {added.topics.length} topics in <b className="text-ink">{added.title}</b>.
+        </p>
+        <ol className="card mt-5 w-full divide-y divide-line px-5 text-left">
+          {added.topics.map((t, i) => (
+            <li key={t.id} className="flex items-center gap-3 py-3 font-bold">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm text-white">{i + 1}</span>
+              {t.title}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Button size="lg" onClick={() => router.push(`/material?id=${added.id}`)}>
+            Start learning
+          </Button>
+          <Button size="lg" tone="white" onClick={() => setAdded(null)}>
+            Add another book
+          </Button>
+        </div>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-5 sm:px-8 lg:py-10">
@@ -231,7 +260,7 @@ function PdfInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraft:
           drag ? "scale-[1.02] border-brand bg-brand-soft" : "border-brand/40 bg-white/90 hover:border-brand hover:bg-white",
         )}
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-cherry-deep text-white">
+        <span className="flex h-16 w-16 items-center justify-center">
           <Art name="pdf" size={56} />
         </span>
         <span className="t-title">{progress ?? "Drop a PDF here or choose a file"}</span>
@@ -376,7 +405,7 @@ function PhotoInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraf
         onClick={() => input.current?.click()}
         className="flex w-full flex-col items-center gap-3 rounded-card border-[3px] border-dashed border-brand/40 bg-white/90 px-6 py-10 text-center transition hover:border-brand hover:bg-white active:scale-[0.99]"
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white">
+        <span className="flex h-16 w-16 items-center justify-center">
           <Art name="camera" size={56} />
         </span>
         <span className="t-title">Take or choose photos</span>
