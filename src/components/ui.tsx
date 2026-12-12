@@ -13,13 +13,13 @@ export { buttonClass, cx };
 export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone; size?: keyof typeof SIZE }
->(function Button({ tone = "leaf", size = "md", className = "", ...rest }, ref) {
+>(function Button({ tone = "brand", size = "md", className = "", ...rest }, ref) {
   return <button ref={ref} className={buttonClass(tone, size, className)} {...rest} />;
 });
 
 export function LinkButton({
   href,
-  tone = "leaf",
+  tone = "brand",
   size = "md",
   className = "",
   children,
@@ -41,8 +41,20 @@ export function LinkButton({
 
 export function Card({ className = "", children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cx("rounded-[var(--radius-card)] bg-white p-5 shadow-[var(--shadow-soft)]", className)} {...rest}>
+    <div className={cx("card p-5", className)} {...rest}>
       {children}
+    </div>
+  );
+}
+
+/** Section heading that stays readable on top of the illustrated backdrop. */
+export function SectionTitle({ id, children, action }: { id?: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 id={id} className="t-title rounded-full bg-white/85 px-4 py-1.5 backdrop-blur">
+        {children}
+      </h2>
+      {action}
     </div>
   );
 }

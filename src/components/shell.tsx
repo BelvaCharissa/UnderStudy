@@ -9,7 +9,9 @@ import { LANGUAGES } from "@/lib/languages";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { IconBolt, IconCalendar, IconFlame, IconGear, IconHome, IconLanguage, IconLogout, IconMap, IconPlus } from "./icons";
+import { Logo } from "./logo";
 import { Mascot } from "./mascot";
+import { Scene } from "./scene";
 import { cx } from "./ui";
 
 const PUBLIC = ["/", "/login"];
@@ -102,11 +104,11 @@ function SettingsEffect() {
 function useNav() {
   const lastMaterial = useStore((s) => s.profile.lastMaterialId ?? s.materials[0]?.id);
   return [
-    { href: "/home", label: "Home", icon: IconHome, match: ["/home"] },
-    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", icon: IconMap, match: ["/material", "/ask"] },
-    { href: "/add", label: "Add", icon: IconPlus, primary: true, match: ["/add"] },
-    { href: "/plan", label: "Plan", icon: IconCalendar, match: ["/plan"] },
-    { href: "/settings", label: "Settings", icon: IconGear, match: ["/settings"] },
+    { href: "/home", label: "Home", icon: IconHome, tile: "bg-orange", match: ["/home"] },
+    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", icon: IconMap, tile: "bg-leaf-deep", match: ["/material", "/ask"] },
+    { href: "/add", label: "Add", icon: IconPlus, tile: "bg-brand", primary: true, match: ["/add"] },
+    { href: "/plan", label: "Plan", icon: IconCalendar, tile: "bg-cherry-deep", match: ["/plan"] },
+    { href: "/settings", label: "Settings", icon: IconGear, tile: "bg-sky-deep", match: ["/settings"] },
   ];
 }
 
@@ -125,47 +127,45 @@ function Chrome({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">
         Skip to content
       </a>
+      <Scene name={focus || path.startsWith("/listen") ? "room" : "meadow"} />
       <div className="flex min-h-dvh">
         {!focus && (
-          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r-2 border-line bg-paper px-3 py-5 lg:flex xl:w-64">
-            <Link href="/home" className="mb-5 flex items-center gap-2 px-3">
-              <Mascot size={40} />
-              <span className="font-display text-2xl font-bold">Understudy</span>
-            </Link>
-            <nav aria-label="Main" className="flex flex-col gap-1">
+          <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-white/85 px-4 py-6 backdrop-blur-xl lg:flex">
+            <Logo href="/home" className="mb-8 px-2" />
+            <nav aria-label="Main" className="flex flex-col gap-1.5">
               {nav.map((n) => (
                 <Link
                   key={n.label}
                   href={n.href}
                   aria-current={isActive(n.match) ? "page" : undefined}
                   className={cx(
-                    "flex h-12 items-center gap-3 rounded-2xl border-2 px-4 font-display text-[1.02rem] font-semibold tracking-wide transition",
-                    isActive(n.match) ? "border-orange/60 bg-orange-soft text-ink" : "border-transparent text-ink-soft hover:bg-ink/5 hover:text-ink",
+                    "group t-head flex min-h-13 items-center gap-3 rounded-2xl px-2.5 transition active:scale-[0.97]",
+                    isActive(n.match) ? "bg-brand-soft text-brand-deep" : "text-ink-soft hover:bg-ink/5 hover:text-ink",
                   )}
                 >
-                  <n.icon size={22} />
+                  <span className={cx("flex h-9 w-9 items-center justify-center rounded-[0.65rem] text-white transition group-hover:-rotate-6 group-hover:scale-110", n.tile)}>
+                    <n.icon size={21} />
+                  </span>
                   {n.label === "Add" ? "Add material" : n.label}
                 </Link>
               ))}
             </nav>
-            <div className="mt-auto rounded-2xl bg-white p-3 shadow-[var(--shadow-soft)]">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-grape font-display text-lg font-bold text-white">
-                  {(name || "G").slice(0, 1).toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-bold leading-tight">{name || "Guest"}</p>
-                  <p className="truncate text-xs text-ink-soft">{account?.isGuest ? "Guest account" : account?.email}</p>
-                </div>
+            <div className="mt-auto flex items-center gap-3 px-2">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand t-head text-white">{(name || "G").slice(0, 1).toUpperCase()}</span>
+              <div className="min-w-0 flex-1">
+                <p className="t-head truncate">{name || "Guest"}</p>
+                <p className="truncate text-xs text-ink-soft">{account?.isGuest ? "Guest account" : account?.email}</p>
               </div>
               <button
                 onClick={async () => {
                   await signOut();
                   router.replace("/");
                 }}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold text-ink-soft hover:bg-ink/5 hover:text-ink"
+                aria-label="Log out"
+                title="Log out"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-ink/5 hover:text-ink active:scale-90"
               >
-                <IconLogout size={17} /> Log out
+                <IconLogout size={20} />
               </button>
             </div>
           </aside>
@@ -173,11 +173,8 @@ function Chrome({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {!focus && (
-            <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-cream/95 px-4 py-2.5 backdrop-blur lg:hidden">
-              <Link href="/home" className="flex items-center gap-2">
-                <Mascot size={34} />
-                <span className="font-display text-xl font-bold max-[380px]:hidden">Understudy</span>
-              </Link>
+            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 bg-white/80 px-5 backdrop-blur-xl lg:hidden">
+              <Logo href="/home" size={34} className="[&>span]:max-[400px]:hidden" />
               <StatChips />
             </header>
           )}
@@ -188,33 +185,21 @@ function Chrome({ children }: { children: ReactNode }) {
       </div>
 
       {!focus && (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
-          <div className="mx-auto flex max-w-md items-end justify-between">
-            {nav.map((n) =>
-              n.primary ? (
-                <Link
-                  key={n.label}
-                  href={n.href}
-                  aria-label="Add material"
-                  className="-mt-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange text-ink shadow-[0_4px_0_var(--color-orange-deep)]"
-                >
-                  <IconPlus size={28} />
-                </Link>
-              ) : (
-                <Link
-                  key={n.label}
-                  href={n.href}
-                  aria-current={isActive(n.match) ? "page" : undefined}
-                  className={cx(
-                    "flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[0.72rem] font-bold",
-                    isActive(n.match) ? "bg-orange-soft text-orange-deep" : "text-ink-soft",
-                  )}
-                >
-                  <n.icon size={23} />
-                  {n.label}
-                </Link>
-              ),
-            )}
+        <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-white/90 px-2 shadow-[var(--shadow-lift)] backdrop-blur-xl lg:hidden">
+          <div className="flex h-16 items-center justify-between">
+            {nav.map((n) => (
+              <Link
+                key={n.label}
+                href={n.href}
+                aria-current={isActive(n.match) ? "page" : undefined}
+                className={cx("flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-bold transition active:scale-90", isActive(n.match) ? "text-brand-deep" : "text-ink-soft")}
+              >
+                <span className={cx("flex h-8 w-8 items-center justify-center rounded-[0.6rem] transition", isActive(n.match) || n.primary ? cx(n.tile, "text-white") : "")}>
+                  <n.icon size={21} />
+                </span>
+                {n.label}
+              </Link>
+            ))}
           </div>
         </nav>
       )}
@@ -252,7 +237,7 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
         value={language}
         onChange={(e) => updateSettings({ language: e.target.value })}
         className={cx(
-          "h-11 appearance-none rounded-2xl border-2 border-line bg-white pl-9 pr-9 font-bold text-ink outline-none focus:border-grape",
+          "field h-11 appearance-none pl-9 pr-9 font-bold text-ink",
           compact ? "w-32 truncate text-sm" : "w-full",
         )}
         title="Language for questions and feedback"
@@ -274,8 +259,8 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl font-bold leading-tight sm:text-[2.1rem]">{title}</h1>
-        {subtitle && <p className="mt-1 text-ink-soft">{subtitle}</p>}
+        <h1 className="t-large">{title}</h1>
+        {subtitle && <p className="mt-1 max-w-xl text-ink-soft">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -285,8 +270,8 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
 export function Loading({ label = "Loading", full = false }: { label?: string; full?: boolean }) {
   return (
     <div className={cx("flex flex-col items-center justify-center gap-3", full ? "min-h-dvh" : "min-h-[60dvh]")} role="status">
-      <Mascot mood="think" size={96} className="animate-bob" />
-      <p className="font-bold text-ink-soft">{label}…</p>
+      <Mascot pose="run" size={132} />
+      <p className="t-head rounded-full bg-white/85 px-4 py-2 text-ink">{label}…</p>
     </div>
   );
 }
