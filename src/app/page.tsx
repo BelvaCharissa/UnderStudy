@@ -83,7 +83,8 @@ export default function Landing() {
       </section>
 
       {/* features: no cards, just big pictures on colour blobs */}
-      <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16 sm:px-8 sm:py-24">
+      <section id="features" className="scroll-mt-16 bg-linear-to-b from-[#eaf7dc] via-[#fff8e6] to-[#d3eefc]">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
         <h2 className="mx-auto max-w-2xl text-center font-display text-4xl leading-tight tracking-[-0.03em] sm:text-5xl">Everything you need before an exam</h2>
         <div className="mt-12 flex flex-col gap-16 sm:mt-16 sm:gap-24">
           {FEATURES.map((f, i) => (
@@ -107,42 +108,45 @@ export default function Landing() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
-      {/* how it works: the climb at night */}
-      <section id="how" className="relative isolate scroll-mt-16 overflow-hidden bg-[#2b2263] px-5 pb-20 pt-[19rem] text-white sm:px-8 sm:pb-28 sm:pt-[26rem]">
-        <Image src="/scenes/climb.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-top" />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-1/4 -z-10 bg-linear-to-b from-transparent to-[#2b2263] to-45%" />
+      {/* how it works and the last call share one sunny scene, so the page ends where it began */}
+      <section id="how" className="relative isolate scroll-mt-16 overflow-hidden bg-linear-to-b from-[#d3eefc] via-[#c9e9f8] to-[#c5e8f8] px-5 pt-16 sm:px-8 sm:pt-24">
         <div className="mx-auto max-w-6xl">
           <h2 className="text-center font-display text-4xl leading-tight tracking-[-0.03em] sm:text-5xl">How it works</h2>
-          <ol className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+          <ol className="relative mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:mt-14 lg:grid-cols-4">
+            <svg viewBox="0 0 1000 120" preserveAspectRatio="none" className="absolute inset-x-[12%] top-10 -z-10 hidden h-32 w-[76%] lg:block" aria-hidden="true">
+              <path d="M0 60 C 110 -20, 220 -20, 333 60 S 555 140, 667 60 S 890 -20, 1000 60" fill="none" stroke="#fff" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d="M0 60 C 110 -20, 220 -20, 333 60 S 555 140, 667 60 S 890 -20, 1000 60" fill="none" stroke="var(--color-orange)" strokeWidth="4" strokeDasharray="2 14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
             {STEPS.map((s, i) => (
               <li key={s.title} className="flex flex-col items-center text-center">
-                <Mascot pose={s.pose} size={168} className="max-sm:h-32! max-sm:w-32!" />
-                <h3 className="t-title mt-3">
-                  {i + 1}. {s.title}
-                </h3>
-                <p className="mt-1 max-w-56 text-white/85">{s.body}</p>
+                <Mascot pose={s.pose} size={190} className="max-sm:h-36! max-sm:w-36!" />
+                <span className="mt-2 flex h-10 w-10 items-center justify-center rounded-full border-4 border-white bg-brand t-head text-white">{i + 1}</span>
+                <h3 className="t-title mt-2">{s.title}</h3>
+                <p className="mt-1 max-w-56 text-ink-soft">{s.body}</p>
               </li>
             ))}
           </ol>
         </div>
+        <div className="relative isolate -mx-5 mt-14 flex min-h-[40rem] flex-col items-center justify-center px-5 pb-44 pt-10 text-center sm:-mx-8 sm:min-h-[min(56rem,56vw)] sm:items-start sm:pb-[14vw] sm:pl-[10vw] sm:text-left">
+          <Image src="/scenes/castle.webp" alt="" fill sizes="100vw" quality={90} className="-z-10 object-cover object-[78%_100%] sm:object-bottom" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-[#c5e8f8] to-transparent" />
+          <Mascot cycle={["wave", "jump"]} size={200} />
+          <h2 className="mt-3 max-w-md font-display text-4xl leading-tight tracking-[-0.03em] max-sm:rounded-3xl max-sm:bg-white/85 max-sm:px-5 max-sm:py-2 sm:text-5xl">Your desk is ready</h2>
+          <p className="mt-3 max-w-sm text-lg max-sm:rounded-3xl max-sm:bg-white/85 max-sm:px-5 max-sm:py-3">Start on your laptop, carry on from your phone. English or Bahasa Indonesia.</p>
+          <Link href="/login?mode=signup" className={buttonClass("brand", "lg", "mt-6")}>
+            Start learning free
+          </Link>
+        </div>
       </section>
 
-      {/* last call, in Studdy's room */}
-      <section className="relative isolate overflow-hidden bg-[#fcd0ac] px-5 py-20 text-center sm:py-28">
-        <Image src="/scenes/room.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-center" />
-        <Mascot cycle={["wave", "jump"]} size={210} />
-        <h2 className="mx-auto mt-4 max-w-xl font-display text-4xl leading-tight tracking-[-0.03em] sm:text-5xl">Your desk is ready</h2>
-        <p className="mx-auto mt-3 max-w-md text-lg">Start on your laptop, carry on from your phone. English or Bahasa Indonesia.</p>
-        <Link href="/login?mode=signup" className={buttonClass("brand", "lg", "mt-6")}>
-          Start learning free
-        </Link>
-      </section>
-
-      <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-center text-ink-soft sm:flex-row sm:px-8">
+      <footer className="bg-[#dff0c4]">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-center text-ink-soft sm:flex-row sm:px-8">
         <Logo size={32} />
         <span className="t-foot">Made for the Edvinci AI Hackathon 2026, AI for learning</span>
+        </div>
       </footer>
     </div>
   );

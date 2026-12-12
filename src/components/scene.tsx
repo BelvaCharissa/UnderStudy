@@ -7,7 +7,7 @@ import Image from "next/image";
 export function Scene({ name }: { name: "meadow" | "room" }) {
   return (
     <div aria-hidden="true" className={`pointer-events-none fixed inset-0 -z-10 ${name === "meadow" ? "bg-[#d3eefc]" : "bg-[#fcd0ac]"}`}>
-      <Image src={`/scenes/${name}.webp`} alt="" fill priority sizes="100vw" className="object-cover object-bottom" />
+      <Image src={`/scenes/${name}.webp`} alt="" fill priority quality={90} sizes="100vw" className="object-cover object-bottom" />
     </div>
   );
 }
