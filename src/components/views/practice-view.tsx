@@ -208,12 +208,14 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
   }, [phase, current, readAloud]);
 
   // Language switch mid-session: translate the visible question (and feedback) instead of starting over.
-  const [translating, setTranslating] = useState(false);
+  // Holds the language being fetched, so switching again (or back) while waiting can never leave it stuck.
+  const [target, setTarget] = useState<string | null>(null);
+  const translating = target === language && current?.language !== language;
   useEffect(() => {
-    if (!current || current.language === language || translating) return;
+    if (!current || current.language === language) return;
     let cancelled = false;
     (async () => {
-      setTranslating(true);
+      setTarget(language);
       try {
         const last = results[results.length - 1];
         const showingFeedback = phase === "feedback" && last?.question.id === current.id;
@@ -241,7 +243,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
       } catch {
         /* keep the original language if translation fails */
       } finally {
-        if (!cancelled) setTranslating(false);
+        if (!cancelled) setTarget(null);
       }
     })();
     return () => {
