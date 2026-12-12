@@ -8,7 +8,8 @@ import { useStats } from "@/lib/hooks";
 import { LANGUAGES } from "@/lib/languages";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { IconBolt, IconCalendar, IconFlame, IconGear, IconHome, IconLanguage, IconLogout, IconMap, IconPlus } from "./icons";
+import { Art } from "./art";
+import { IconLanguage, IconLogout } from "./icons";
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
 import { Scene } from "./scene";
@@ -104,11 +105,11 @@ function SettingsEffect() {
 function useNav() {
   const lastMaterial = useStore((s) => s.profile.lastMaterialId ?? s.materials[0]?.id);
   return [
-    { href: "/home", label: "Home", icon: IconHome, tile: "bg-orange", match: ["/home"] },
-    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", icon: IconMap, tile: "bg-leaf-deep", match: ["/material", "/ask"] },
-    { href: "/add", label: "Add", icon: IconPlus, tile: "bg-brand", primary: true, match: ["/add"] },
-    { href: "/plan", label: "Plan", icon: IconCalendar, tile: "bg-cherry-deep", match: ["/plan"] },
-    { href: "/settings", label: "Settings", icon: IconGear, tile: "bg-sky-deep", match: ["/settings"] },
+    { href: "/home", label: "Home", art: "home" as const, match: ["/home"] },
+    { href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: "Learn", art: "map" as const, match: ["/material", "/ask"] },
+    { href: "/add", label: "Add", art: "add" as const, match: ["/add"] },
+    { href: "/plan", label: "Plan", art: "calendar" as const, match: ["/plan"] },
+    { href: "/settings", label: "Settings", art: "gear" as const, match: ["/settings"] },
   ];
 }
 
@@ -143,9 +144,7 @@ function Chrome({ children }: { children: ReactNode }) {
                     isActive(n.match) ? "bg-brand-soft text-brand-deep" : "text-ink-soft hover:bg-ink/5 hover:text-ink",
                   )}
                 >
-                  <span className={cx("flex h-9 w-9 items-center justify-center rounded-[0.65rem] text-white transition group-hover:-rotate-6 group-hover:scale-110", n.tile)}>
-                    <n.icon size={21} />
-                  </span>
+                  <Art name={n.art} size={38} className="transition duration-200 group-hover:-rotate-6 group-hover:scale-115" />
                   {n.label === "Add" ? "Add material" : n.label}
                 </Link>
               ))}
@@ -194,9 +193,7 @@ function Chrome({ children }: { children: ReactNode }) {
                 aria-current={isActive(n.match) ? "page" : undefined}
                 className={cx("flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-bold transition active:scale-90", isActive(n.match) ? "text-brand-deep" : "text-ink-soft")}
               >
-                <span className={cx("flex h-8 w-8 items-center justify-center rounded-[0.6rem] transition", isActive(n.match) || n.primary ? cx(n.tile, "text-white") : "")}>
-                  <n.icon size={21} />
-                </span>
+                <Art name={n.art} size={34} className={cx("transition duration-200", isActive(n.match) ? "-translate-y-1 scale-120" : "opacity-85")} />
                 {n.label}
               </Link>
             ))}
@@ -215,10 +212,10 @@ export function StatChips({ className = "" }: { className?: string }) {
         className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display text-sm font-bold", s.activeToday ? "bg-orange-soft text-orange-deep" : "bg-ink/5 text-ink-soft")}
         title={`${s.streakDays}-day streak`}
       >
-        <IconFlame size={17} /> {s.streakDays}
+        <Art name="flame" size={18} className={s.activeToday ? undefined : "grayscale"} /> {s.streakDays}
       </span>
       <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 font-display text-sm font-bold text-ink" title={`${s.xp} XP in total`}>
-        <IconBolt size={17} className="text-sun-deep" /> {s.xp}
+        <Art name="bolt" size={18} /> {s.xp}
       </span>
       <span className="inline-flex items-center gap-1 rounded-full bg-grape-soft px-2.5 py-1 font-display text-sm font-bold text-grape-deep" title={`Level ${s.level}`}>
         Lv {s.level}
