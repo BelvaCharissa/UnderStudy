@@ -3,11 +3,38 @@
 import { useMemo, useState } from "react";
 import { useStore } from "./store";
 import { computeProgress, isDue } from "./mastery";
+import { useT, type Translate } from "./i18n";
 import type { Material, TopicProgress } from "./types";
 import { badges, dailyQuests, dayKey, levelInfo, streak, totalXp, xpByDay } from "./gamification";
 
+const translated = new WeakMap<Material, Map<string, Material>>();
+
+/** The book with its title and topics in the interface language. Cached, so it stays the same object between renders. */
+function inLanguage(material: Material, t: Translate): Material {
+  const copies = translated.get(material) ?? new Map<string, Material>();
+  translated.set(material, copies);
+  let copy = copies.get(t.language);
+  if (!copy) {
+    const known = material.translations?.[t.language];
+    copy = {
+      ...material,
+      originalTitle: material.title,
+      title: known?.title ?? t(material.title),
+      topics: material.topics.map((topic, i) => ({ ...topic, title: known?.topics[i]?.title ?? t(topic.title), summary: known?.topics[i]?.summary ?? topic.summary })),
+    };
+    copies.set(t.language, copy);
+  }
+  return copy;
+}
+
+export function useMaterials(): Material[] {
+  const t = useT();
+  const materials = useStore((s) => s.materials);
+  return useMemo(() => materials.map((m) => inLanguage(m, t)), [materials, t]);
+}
+
 export function useMaterial(id: string | null): Material | undefined {
-  return useStore((s) => (id ? s.materials.find((m) => m.id === id) : undefined));
+  return useMaterials().find((m) => m.id === id);
 }
 
 export function useProgress(material: Material | undefined): TopicProgress[] {
@@ -19,7 +46,7 @@ export function useProgress(material: Material | undefined): TopicProgress[] {
 }
 
 export function useAllProgress(): { material: Material; progress: TopicProgress[] }[] {
-  const materials = useStore((s) => s.materials);
+  const materials = useMaterials();
   const answers = useStore((s) => s.answers);
   return useMemo(
     () =>

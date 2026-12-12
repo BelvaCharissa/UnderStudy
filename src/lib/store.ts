@@ -3,7 +3,7 @@
 import { createStore, get, set, clear, type UseStore } from "idb-keyval";
 import { useSyncExternalStore } from "react";
 import type { AnswerRecord, Material, Profile, Question, SessionRecord, Settings } from "./types";
-import { guessBrowserLanguage } from "./languages";
+import { setUiLanguage, uiLanguage } from "./i18n";
 
 /**
  * Per-account state. The server (Postgres, via /api/state) is the source of truth so progress follows
@@ -114,7 +114,8 @@ export function loadStore(account: Account): Promise<void> {
       }
     } catch {}
     const pick = <K extends Key>(k: K): State[K] | undefined => (server && server[k] !== undefined ? server[k] : local[k]) as State[K] | undefined;
-    const settings = { ...DEFAULT_SETTINGS, language: guessBrowserLanguage(), ...(pick("settings") ?? {}) };
+    const settings = { ...DEFAULT_SETTINGS, language: uiLanguage(), ...(pick("settings") ?? {}) };
+    setUiLanguage(settings.language);
     const profile = { ...DEFAULT_PROFILE, name: account.name, createdAt: Date.now(), ...(pick("profile") ?? {}) };
     setState({
       ready: true,
@@ -174,6 +175,10 @@ export async function saveMaterials(ms: Material[]) {
   write("materials", [...ms, ...state.materials.filter((x) => !ids.has(x.id))]);
 }
 
+export async function saveTranslation(id: string, language: string, translation: NonNullable<Material["translations"]>[string]) {
+  write("materials", state.materials.map((m) => (m.id === id ? { ...m, translations: { ...m.translations, [language]: translation } } : m)));
+}
+
 export async function deleteMaterial(id: string) {
   write("materials", state.materials.filter((m) => m.id !== id));
   write("answers", state.answers.filter((a) => a.materialId !== id));
@@ -195,6 +200,7 @@ export async function rememberQuestions(qs: Question[]) {
 }
 
 export async function updateSettings(patch: Partial<Settings>) {
+  if (patch.language) setUiLanguage(patch.language);
   write("settings", { ...state.settings, ...patch });
 }
 

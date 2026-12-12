@@ -36,7 +36,7 @@ export interface Article {
   url: string;
 }
 
-const wikipedia = (language: string) => `https://${language === "id" ? "id" : "en"}.wikipedia.org`;
+const wikipedia = (language: string) => `https://${language}.wikipedia.org`;
 
 export const articleUrl = (title: string, language: string) => `${wikipedia(language)}/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;
 
