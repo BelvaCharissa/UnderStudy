@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAllProgress, useDue, useStats } from "@/lib/hooks";
@@ -10,7 +11,7 @@ import { STARTERS, starterMaterial, SUGGESTED } from "@/lib/sample";
 import { buildPath, nodeHref } from "@/lib/path";
 import { countdownLabel, daysUntil, sortedExams } from "@/lib/plan";
 import { greeting } from "@/lib/gamification";
-import { IconArrowRight, IconCalendar, IconCheck, IconHeadphones, IconLock, IconPlus, IconStar, IconTarget } from "../icons";
+import { IconArrowRight, IconCalendar, IconCheck, IconHeadphones, IconPlus, IconTarget } from "../icons";
 import { Mascot } from "../mascot";
 import { Art, type ArtName } from "../art";
 import { Book, BookButton } from "../book";
@@ -246,19 +247,38 @@ export function HomeView() {
 
       {/* badges */}
       <section aria-labelledby="badges-h" className="mt-10">
-        <SectionTitle id="badges-h">Badges</SectionTitle>
-        <ul className="flex flex-wrap gap-x-5 gap-y-4">
+        <SectionTitle id="badges-h">
+          Badges
+          <span className="ml-2 text-base text-brand">
+            {stats.badges.filter((b) => b.unlocked).length} of {stats.badges.length}
+          </span>
+        </SectionTitle>
+        <ul className="grid grid-cols-3 gap-x-2 gap-y-6 rounded-[2rem] bg-white/90 px-3 py-6 shadow-[var(--shadow-soft)] sm:gap-x-6 sm:px-8 sm:py-8">
           {stats.badges.map((b) => (
-            <li key={b.id} title={b.description} className="flex w-20 flex-col items-center gap-1.5 text-center">
-              <span
-                className={cx(
-                  "flex h-16 w-16 items-center justify-center rounded-full border-4 border-white transition hover:rotate-12 hover:scale-110",
-                  b.unlocked ? "bg-sun text-ink shadow-[var(--shadow-lift)]" : "bg-white/70 text-ink-faint",
-                )}
-              >
-                {b.unlocked ? <IconStar size={28} /> : <IconLock size={22} />}
-              </span>
-              <span className="rounded-full bg-white/85 px-2 py-0.5 text-xs font-bold leading-tight">{b.title}</span>
+            <li key={b.id} className="group flex flex-col items-center text-center">
+              <Image
+                src={`/badges/${b.id}.webp`}
+                alt=""
+                width={112}
+                height={112}
+                quality={90}
+                draggable={false}
+                className={cx("h-20 w-20 object-contain transition duration-300 group-hover:-translate-y-1 group-hover:scale-105 sm:h-28 sm:w-28", !b.unlocked && "opacity-45 grayscale")}
+              />
+              <b className="mt-2 leading-tight">{b.title}</b>
+              <span className="mt-1 text-balance text-sm leading-snug text-ink-soft">{b.description}</span>
+              {b.unlocked ? (
+                <span className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-leaf-deep">
+                  <IconCheck size={15} /> Earned
+                </span>
+              ) : (
+                <span className="mt-2 flex w-full max-w-28 flex-col items-center gap-1 text-sm font-bold text-ink-soft">
+                  <span aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-line">
+                    <span className="block h-full rounded-full bg-brand" style={{ width: `${(b.progress / b.target) * 100}%` }} />
+                  </span>
+                  {b.progress} of {b.target}
+                </span>
+              )}
             </li>
           ))}
         </ul>

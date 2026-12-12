@@ -81,25 +81,50 @@ export function dailyQuests(answers: AnswerRecord[], sessions: SessionRecord[], 
 export interface Badge {
   id: string;
   title: string;
+  /** what to do to earn it */
   description: string;
+  progress: number;
+  target: number;
   unlocked: boolean;
 }
 
-export function badges(opts: {
-  answers: AnswerRecord[];
-  xp: number;
-  streakDays: number;
-  strongTopics: number;
-  recoveredTopics: number;
-  materials: number;
-}): Badge[] {
+/** Longest run of study days ever, so a badge stays earned after a break. */
+export function bestStreak(answers: AnswerRecord[]): number {
+  const days = new Set(answers.map((a) => dayKey(a.at)));
+  let best = 0;
+  for (const day of days) {
+    if (days.has(addDays(day, -1))) continue;
+    let n = 1;
+    while (days.has(addDays(day, n))) n++;
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
+/** Rounds of "Teach Studdy" are saved as answers that open with what Studdy said. */
+export const TEACH_PREFIX = "Studdy said:";
+
+export function badges(opts: { answers: AnswerRecord[]; xp: number; strongTopics: number; recoveredTopics: number; materials: number; levelsDone: number }): Badge[] {
+  const taught = opts.answers.filter((a) => a.question.startsWith(TEACH_PREFIX) && a.grade.score >= 60).length;
+  const sharp = opts.answers.filter((a) => a.grade.score >= 90).length;
+  const badge = (id: string, title: string, description: string, value: number, target: number): Badge => ({
+    id,
+    title,
+    description,
+    progress: Math.min(value, target),
+    target,
+    unlocked: value >= target,
+  });
   return [
-    { id: "first", title: "First answer", description: "Answer your first question", unlocked: opts.answers.length > 0 },
-    { id: "streak3", title: "On a roll", description: "Study 3 days in a row", unlocked: opts.streakDays >= 3 },
-    { id: "strong", title: "Got it", description: "Make a topic strong", unlocked: opts.strongTopics > 0 },
-    { id: "comeback", title: "Comeback", description: "Turn a weak topic strong", unlocked: opts.recoveredTopics > 0 },
-    { id: "xp250", title: "250 XP", description: "Earn 250 XP in total", unlocked: opts.xp >= 250 },
-    { id: "library", title: "Collector", description: "Study 3 different materials", unlocked: opts.materials >= 3 },
+    badge("pen", "In my own words", "Answer your first question", opts.answers.length, 1),
+    badge("flame", "On a roll", "Study 3 days in a row", bestStreak(opts.answers), 3),
+    badge("bulb", "It clicked", "Make a topic strong", opts.strongTopics, 1),
+    badge("sprout", "Comeback", "Turn a weak topic strong", opts.recoveredTopics, 1),
+    badge("lens", "Mistake hunter", "Correct Studdy 3 times", taught, 3),
+    badge("target", "Sharp mind", "Score 90 or more on 5 answers", sharp, 5),
+    badge("books", "Well read", "Study 3 different books", opts.materials, 3),
+    badge("bolt", "Full charge", "Earn 250 XP", opts.xp, 250),
+    badge("summit", "Climber", "Finish 10 levels", opts.levelsDone, 10),
   ];
 }
 

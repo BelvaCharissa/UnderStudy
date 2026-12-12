@@ -66,7 +66,7 @@ export function useStats() {
       todayXp,
       goalXp,
       quests: dailyQuests(answers, sessions, goalXp, today),
-      badges: badges({ answers, xp, streakDays: st.days, strongTopics, recoveredTopics, materials: studiedMaterials }),
+      badges: badges({ answers, xp, strongTopics, recoveredTopics, materials: studiedMaterials, levelsDone: sessions.length }),
       today,
     };
   }, [answers, sessions, goalXp, all, today]);

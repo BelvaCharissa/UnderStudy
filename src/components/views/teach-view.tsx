@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { useMaterial, useProgress } from "@/lib/hooks";
 import { addAnswer, uid, useStore } from "@/lib/store";
 import { useDictation } from "@/lib/speech";
-import { xpForAnswer } from "@/lib/gamification";
+import { TEACH_PREFIX, xpForAnswer } from "@/lib/gamification";
 import type { Grade, Material, Slip, Topic } from "@/lib/types";
 import { Loading } from "@/components/shell";
 import { Mascot, type Pose } from "@/components/mascot";
@@ -102,7 +102,7 @@ function Round({ material, topic }: { material: Material; topic: Topic }) {
     dict.stop();
     setPhase("marking");
     setError(null);
-    const prompt = `Studdy said: “${slip.lines[slip.wrongLine]}” What is wrong with that, and what is right?`;
+    const prompt = `${TEACH_PREFIX} “${slip.lines[slip.wrongLine]}” What is wrong with that, and what is right?`;
     try {
       const r = await api.grade({ question: { prompt, type: "spot_mistake", referenceAnswer: slip.correction, rubric: [slip.correction] }, answer: text, pages, language });
       setGrade(r.data);
