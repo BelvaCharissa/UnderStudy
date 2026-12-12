@@ -1,13 +1,23 @@
-<p align="center"><img src="public/studdy/hero.webp" alt="Studdy, the orange book mascot, riding a pencil rocket" width="220"></p>
+<p align="center"><img src="public/studdy/hero.webp" alt="Studdy, the orange book mascot" width="180"></p>
 
-<h1 align="center">Understudy</h1>
+<h1 align="center"><img src="public/brand/wordmark.webp" alt="Understudy" width="360"></h1>
 <p align="center"><b>Understand your notes, not just memorise them.</b></p>
 <p align="center">
   <a href="https://understudy-azure-seven.vercel.app">Live app</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="public/sample/intro-to-machine-learning.pdf">Sample document</a> ·
   <a href="#test-it-in-5-minutes">Test it in 5 minutes</a> ·
   <a href="#run-it-locally">Run it locally</a>
 </p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/AI-Google%20Gemini-8e75ff?logo=googlegemini&logoColor=white" alt="Google Gemini">
+  <img src="https://img.shields.io/badge/Data-Supabase-3ecf8e?logo=supabase&logoColor=white" alt="Supabase">
+</p>
+
+<img src="docs/screenshots/landing.webp" alt="Landing page: understand your notes, not just memorise them">
 
 Understudy turns a learner's **own** study material into a personal tutor. Add a PDF, notes, a web page or a photo. It becomes a book on your shelf and a map of topics. You read or listen to a topic, answer questions in your own words, and get marked with a quote from your own pages as proof.
 
@@ -29,6 +39,10 @@ Pick a topic and Studdy calls. You pick up and explain the topic out loud. Studd
 - It is hands-free. A short silence sends your answer, and you can type instead at any moment.
 - It works in English, Hindi and Bahasa Indonesia, and the result counts towards the topic's status.
 
+| The phone rings | Studdy reacts to your answer | The report, with proof |
+|---|---|---|
+| <img src="docs/screenshots/call-ringing.webp" alt="Incoming call from Studdy"> | <img src="docs/screenshots/call.webp" alt="Studdy corrects a wrong answer and asks a follow-up question"> | <img src="docs/screenshots/call-report.webp" alt="Call report with score, strengths, gaps and a checked quote"> |
+
 ### Teach Studdy: catch the mistake
 
 Most AI tutors explain and the learner listens. In **Teach Studdy** the roles are swapped. Studdy explains a topic from your material and gets **exactly one thing wrong**. You find the wrong line, then teach Studdy the right version in your own words.
@@ -36,6 +50,40 @@ Most AI tutors explain and the learner listens. In **Teach Studdy** the roles ar
 - It checks understanding: you can't spot a believable mistake by recognising words.
 - It builds a healthy habit: don't trust an AI answer until you have checked the source.
 - It stays grounded: the mistake has to contradict a sentence in your material, and that sentence is shown as proof.
+
+<img src="docs/screenshots/teach.webp" alt="Teach Studdy: the wrong line is caught and the learner explains the right version">
+
+## Screenshots
+
+All answers, marks and quotes in these pictures came from the running app with Gemini.
+
+| **Home:** what to study next, streak, goal and bookshelf | **Learn:** every topic is a level on the map |
+|---|---|
+| <img src="docs/screenshots/home.webp" alt="Home screen"> | <img src="docs/screenshots/learn.webp" alt="Learning map"> |
+
+| **Practise:** questions about understanding, typed or spoken | **Feedback:** score, gaps, claims not counted, and the quote |
+|---|---|
+| <img src="docs/screenshots/question.webp" alt="Practice question with a typed answer"> | <img src="docs/screenshots/practice.webp" alt="Feedback with score and checked quote"> |
+
+| **Ask Studdy:** says so when something is not covered | **Read or listen:** a spoken explanation with its sources |
+|---|---|
+| <img src="docs/screenshots/ask.webp" alt="Tutor says transformers are not covered in the material"> | <img src="docs/screenshots/listen.webp" alt="Audio explanation with transcript"> |
+
+| **Add material:** PDF, photo, text or web page | **Exam plan:** topics spread over the days that are left |
+|---|---|
+| <img src="docs/screenshots/add.webp" alt="Add material screen"> | <img src="docs/screenshots/plan.webp" alt="Exam plan calendar"> |
+
+| **Guided tour:** lights up each part for new learners | **Notifications:** with a chime when a topic needs work |
+|---|---|
+| <img src="docs/screenshots/tour.webp" alt="Guided tour highlighting Studdy calls"> | <img src="docs/screenshots/notification.webp" alt="Notification about a weak topic"> |
+
+| **Hindi:** the whole interface changes, book titles too | **Studdy calls:** choose a topic and the phone rings |
+|---|---|
+| <img src="docs/screenshots/hindi.webp" alt="Home screen in Hindi"> | <img src="docs/screenshots/call-topics.webp" alt="Choosing a topic for a call"> |
+
+**On a phone**
+
+<img src="docs/screenshots/phone.webp" alt="Home, map, incoming call and exam plan on a phone">
 
 ## Test it in 5 minutes
 
@@ -48,6 +96,7 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 | 3 | Something not in the document | Open a book, choose **Ask about this material**, and ask for example "How do transformers use self-attention?" | "This isn't covered in your material.", with the closest topics. |
 | 4 | Switch the language | Use the language picker during practice, or **Settings**. | The question on screen is translated, and the next questions and feedback follow. Quotes stay in the original language, with a translate button. |
 | 5 | Two wrong answers on one topic | Answer two questions on the same topic badly, or skip them. | The topic turns weak straight away, and **Practise weak topics** appears. |
+| ★ | A spoken exam | **Studdy calls**, choose a topic, **Pick up**, and answer out loud. Use Chrome or Edge, or press **Type**. | Each question follows from your last answer. Hanging up gives a report with a checked quote. |
 
 ## Features
 
@@ -71,7 +120,7 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 
 ### Guardrails
 
-- **Never marked wrong with outside facts.** Claims the material doesn't discuss go into a separate "not counted" list and don't lower the score.
+- **Never marked wrong with outside facts.** Claims the material doesn't discuss go into a separate "not counted" list and don't lower the score. Code checks that list against the text, because the model sometimes misses a passage.
 - **Every answer shows its source.** Open the quote to see it highlighted on its page.
 - **You can delete your material.** Delete one book, or everything, from Settings.
 
@@ -134,6 +183,7 @@ src/
   lib/supabase/      sign-in and saved progress
 supabase/migrations/ database table and its access rules
 tests/               learning rules, quote check, and a check that every interface text is translated
+docs/screenshots/    pictures used in this README
 public/sample/       sample document and handwritten notes
 ```
 
