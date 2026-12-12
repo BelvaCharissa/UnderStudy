@@ -77,7 +77,7 @@ export function Mascot({
         className={`studdy h-full w-full ${tapped ? "studdy-tap" : MOTION[current]}`}
         onAnimationEnd={() => setTapped(false)}
       >
-        <Image src={`/studdy/${current}.webp`} alt={title ?? ""} fill sizes={`${size}px`} priority={priority} draggable={false} className="object-contain" />
+        <Image src={`/studdy/${current}.webp`} alt={title ?? ""} fill sizes={`${size}px`} quality={90} priority={priority} draggable={false} className="object-contain" />
       </span>
     </span>
   );
