@@ -34,9 +34,9 @@
   --color-cherry-deep: #c81e3a;
   --color-cherry-soft: #ffdfe0;
 
-  --font-display: var(--font-nunito), ui-rounded, system-ui, sans-serif;
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-readable: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-nunito), var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), var(--font-baloo), ui-sans-serif, system-ui, sans-serif;
+  --font-readable: var(--font-lexend), var(--font-baloo), ui-sans-serif, system-ui, sans-serif;
   --font-weight-semibold: 700;
   --font-weight-bold: 800;
 
@@ -273,4 +273,11 @@ html[data-reduce-motion="true"] *::after {
 @keyframes marker {
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
+}
+
+/* Guided tour: the part Studdy is talking about grows a little */
+[data-tour] { scroll-margin-top: 5.5rem; }
+.tour-zoom { animation: tour-zoom 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes tour-zoom {
+  to { scale: 1.07; }
 }

@@ -2,7 +2,7 @@ import type { Page } from "./types";
 
 /** Lowercase word tokens (unicode letters/numbers), for matching and retrieval. */
 export function tokens(s: string): string[] {
-  return (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((t) => t.length > 1);
+  return (s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((t) => t.length > 1);
 }
 
 const STOP = new Set(
@@ -50,7 +50,7 @@ export function chunkPages(pages: Page[], size = 700): Chunk[] {
 export function splitSentences(text: string): string[] {
   return text
     .replace(/\s+/g, " ")
-    .split(/(?<=[.!?。！？])\s+|\s+(?=•)|\s+(?=\d+\.\s)/u)
+    .split(/(?<=[.!?।。！？])\s+|\s+(?=•)|\s+(?=\d+\.\s)/u)
     .map((s) => s.trim())
     .filter((s) => s.length > 2);
 }

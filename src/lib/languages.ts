@@ -7,10 +7,11 @@ export interface Language {
   speech: string;
 }
 
-/** Questions, feedback and tutor answers can be in either language (PS-01 asks for at least two). */
+/** Questions, feedback and tutor answers can be in any of these languages and Hindi too. */
 export const LANGUAGES: Language[] = [
   { code: "en", name: "English", native: "English", speech: "en-US" },
   { code: "id", name: "Indonesian", native: "Bahasa Indonesia", speech: "id-ID" },
+  { code: "hi", name: "Hindi", native: "हिन्दी", speech: "hi-IN" },
 ];
 
 export function getLanguage(code: string): Language {
@@ -27,4 +28,5 @@ export function guessBrowserLanguage(): string {
 export const NOT_COVERED: Record<string, string> = {
   en: "This isn't covered in your material.",
   id: "Ini tidak dibahas di materimu.",
+  hi: "यह आपकी सामग्री में शामिल नहीं है।",
 };

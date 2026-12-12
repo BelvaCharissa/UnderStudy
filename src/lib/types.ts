@@ -24,6 +24,10 @@ export interface Material {
   createdAt: number;
   color: CardColor;
   subject?: string;
+  /** title and topics in other interface languages, by language code; quotes and pages are never translated */
+  translations?: Record<string, { title: string; topics: { title: string; summary: string }[] }>;
+  /** set on translated copies only: the title before translation */
+  originalTitle?: string;
 }
 
 export type CardColor = "orange" | "sky" | "leaf" | "grape" | "bubblegum" | "sun";
@@ -119,6 +123,7 @@ export interface Settings {
   textScale: 1 | 1.15 | 1.3;
   reduceMotion: boolean;
   readAloud: boolean;
+  /** chimes for notifications and finished lessons */
   sound: boolean;
 }
 
@@ -138,6 +143,8 @@ export interface Profile {
   onboarded: boolean;
   createdAt: number;
   lastMaterialId?: string;
+  /** the guided tour has been seen */
+  tourDone?: boolean;
   /** "materialId:topicId" for every topic the learner has read or listened to */
   readTopics?: string[];
 }

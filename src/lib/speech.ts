@@ -87,8 +87,9 @@ export function useDictation(lang: string, onText: (finalText: string) => void) 
   return { supported, listening, interim, error, start, stop };
 }
 
-/** Rough English / Indonesian guess so original text is read with a matching voice. */
-export function guessTextLanguage(text: string): "en" | "id" {
+/** Rough guess between the supported languages, so original text is read with a matching voice. */
+export function guessTextLanguage(text: string): "en" | "id" | "hi" {
+  if ((text.match(/[\u0900-\u097F]/g) ?? []).length > text.length / 5) return "hi";
   const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
   const id = new Set(["yang", "dan", "di", "ini", "itu", "dengan", "untuk", "dari", "adalah", "pada", "tidak", "akan", "dalam", "atau", "juga"]);
   const en = new Set(["the", "and", "of", "to", "is", "in", "that", "for", "are", "with", "this", "as", "on", "it", "be"]);
