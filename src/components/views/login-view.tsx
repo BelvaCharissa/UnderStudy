@@ -117,18 +117,18 @@ export function LoginView() {
                 {error}
               </p>
             )}
-            <Button type="submit" size="lg" disabled={!!busy} className="mt-1">
+            <Button type="submit" size="lg" disabled={!!busy} className="mt-1 w-full">
               {busy === "form" ? <Spinner /> : mode === "signup" ? "Create account" : "Log in"}
             </Button>
           </form>
 
-          <div className="my-5 flex items-center gap-3 text-sm font-bold text-ink-faint">
+          <div className="my-5 flex w-full items-center gap-4 text-sm font-bold text-ink-faint">
             <span className="h-0.5 flex-1 bg-line" /> or <span className="h-0.5 flex-1 bg-line" />
           </div>
-          <Button tone="white" size="lg" onClick={guest} disabled={!!busy}>
+          <Button tone="white" size="lg" onClick={guest} disabled={!!busy} className="w-full">
             {busy === "guest" ? <Spinner /> : "Try without an account"}
           </Button>
-          <p className="mt-2 text-center text-sm text-ink-soft">A private guest account is made for you. Your progress stays on it until you log out.</p>
+          <p className="mx-auto mt-3 max-w-xs text-balance text-center text-sm text-ink-soft">A private guest account is made for you. Your progress stays on it until you log out.</p>
         </div>
       </div>
     </div>
