@@ -171,6 +171,18 @@ body {
 .studdy-sway { animation: studdy-sway 2.4s ease-in-out infinite; }
 .studdy-breathe { animation: studdy-breathe 3.4s ease-in-out infinite; }
 .studdy-tap { animation: studdy-tap 0.7s cubic-bezier(0.3, 0, 0.3, 1); }
+/* "Studdy calls": the call screen. */
+.call-sky { background: radial-gradient(circle at 50% 42%, #8a63ff 0, transparent 46%), linear-gradient(#2b1f9e, #5b3df5 55%, #1d7fd6); }
+.call-ring { animation: call-ring 2.4s ease-out infinite; }
+@keyframes call-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.call-button { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; font-weight: 700; color: white; }
+.call-button > span { display: flex; align-items: center; justify-content: center; width: 4.25rem; height: 4.25rem; border-radius: 999px; transition: transform 0.15s; }
+.call-button:active > span { transform: scale(0.9); }
+.call-button:disabled { opacity: 0.5; }
+
 @keyframes studdy-hop {
   0%, 100% { transform: scale(1.06, 0.93); }
   18% { transform: scale(0.96, 1.06) translateY(-4%); }

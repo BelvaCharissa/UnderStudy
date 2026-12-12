@@ -142,6 +142,17 @@ export const IconClose = (p: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Svg>
 );
+export const IconPhone = (p: P) => (
+  <Svg {...p}>
+    <path d="M6.5 3.5h2.6l1.5 4-2 1.6a12 12 0 0 0 6.3 6.3l1.6-2 4 1.5v2.6a2.5 2.5 0 0 1-2.7 2.5A16 16 0 0 1 4 6.200a2.500 2.500 0 0 1 2.500-2.700z" />
+  </Svg>
+);
+export const IconKeyboard = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2.5" />
+    <path d="M7 10h.01M10.500 10h.01M14 10h.01M17 10h.01M8 14h8" />
+  </Svg>
+);
 export const IconMic = (p: P) => (
   <Svg {...p}>
     <rect x="9" y="3.5" width="6" height="11" rx="3" />

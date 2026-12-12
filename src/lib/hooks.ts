@@ -70,6 +70,14 @@ export function useDue() {
   }, [all, now]);
 }
 
+/** The book to open when none is named in the link: one with a weak topic, or else the last one studied. */
+export function useSuggestedMaterial(): Material | undefined {
+  const all = useAllProgress();
+  const lastStudied = (progress: TopicProgress[]) => Math.max(0, ...progress.map((p) => p.lastAt ?? 0));
+  const recent = [...all].sort((a, b) => lastStudied(b.progress) - lastStudied(a.progress));
+  return (recent.find(({ progress }) => progress.some((p) => p.status === "weak")) ?? recent[0])?.material;
+}
+
 export function useStats() {
   const answers = useStore((s) => s.answers);
   const sessions = useStore((s) => s.sessions);

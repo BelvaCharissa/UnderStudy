@@ -105,6 +105,9 @@ export function bestStreak(answers: AnswerRecord[]): number {
 /** Rounds of "Teach Studdy" are saved as answers that open with what Studdy said. */
 export const TEACH_PREFIX = "Studdy said:";
 
+/** Spoken exams are saved as answers that open with this. */
+export const CALL_PREFIX = "Call with Studdy:";
+
 export function badges(opts: { answers: AnswerRecord[]; xp: number; strongTopics: number; recoveredTopics: number; materials: number; levelsDone: number }): Badge[] {
   const taught = opts.answers.filter((a) => a.question.startsWith(TEACH_PREFIX) && a.grade.score >= 60).length;
   const sharp = opts.answers.filter((a) => a.grade.score >= 90).length;

@@ -13,6 +13,31 @@ export function speak(text: string, lang: string) {
   window.speechSynthesis.speak(u);
 }
 
+/** Says one line and calls `onEnd` once. Some browsers never report the end, so a timer based on the length steps in. */
+export function speakLine(text: string, lang: string, onEnd: () => void = () => {}) {
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timer);
+    onEnd();
+  };
+  const readingTime = 1_500 + text.length * 45;
+  if (!speechSupported() || !pickVoice(lang)) {
+    // No voice for this language: the line stays on screen long enough to read it.
+    const timer = setTimeout(onEnd, readingTime);
+    return void timer;
+  }
+  const timer = setTimeout(end, readingTime * 2.5);
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = getLanguage(lang).speech;
+  u.voice = pickVoice(lang) ?? null;
+  u.onend = end;
+  u.onerror = end;
+  window.speechSynthesis.speak(u);
+}
+
 export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
