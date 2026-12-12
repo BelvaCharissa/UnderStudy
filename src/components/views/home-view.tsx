@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { Badge } from "@/lib/gamification";
 import { useMemo, useState } from "react";
 import { useAllProgress, useDue, useStats } from "@/lib/hooks";
 import { saveMaterials, useStore } from "@/lib/store";
@@ -253,36 +254,39 @@ export function HomeView() {
             {stats.badges.filter((b) => b.unlocked).length} of {stats.badges.length}
           </span>
         </SectionTitle>
-        <ul className="grid grid-cols-3 gap-x-2 gap-y-6 rounded-[2rem] bg-white/90 px-3 py-6 shadow-[var(--shadow-soft)] sm:gap-x-6 sm:px-8 sm:py-8">
-          {stats.badges.map((b) => (
-            <li key={b.id} className="group flex flex-col items-center text-center">
-              <Image
-                src={`/badges/${b.id}.webp`}
-                alt=""
-                width={112}
-                height={112}
-                quality={90}
-                draggable={false}
-                className={cx("h-20 w-20 object-contain transition duration-300 group-hover:-translate-y-1 group-hover:scale-105 sm:h-28 sm:w-28", !b.unlocked && "opacity-45 grayscale")}
-              />
-              <b className="mt-2 leading-tight">{b.title}</b>
-              <span className="mt-1 text-balance text-sm leading-snug text-ink-soft">{b.description}</span>
-              {b.unlocked ? (
-                <span className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-leaf-deep">
-                  <IconCheck size={15} /> Earned
-                </span>
-              ) : (
-                <span className="mt-2 flex w-full max-w-28 flex-col items-center gap-1 text-sm font-bold text-ink-soft">
-                  <span aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-line">
-                    <span className="block h-full rounded-full bg-brand" style={{ width: `${(b.progress / b.target) * 100}%` }} />
-                  </span>
-                  {b.progress} of {b.target}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <BadgeStrip badges={stats.badges} />
       </section>
+    </div>
+  );
+}
+
+/** One slim row of medals. Tapping one shows how to earn it; the closest goal is open at first. */
+function BadgeStrip({ badges }: { badges: Badge[] }) {
+  const next = [...badges].filter((b) => !b.unlocked).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
+  const [picked, setPicked] = useState<string | null>(null);
+  const open = badges.find((b) => b.id === picked) ?? next ?? badges[0];
+  return (
+    <div className="rounded-3xl bg-white/90 p-3 shadow-[var(--shadow-soft)]">
+      <ul className="flex gap-1 overflow-x-auto scrollbar-none sm:justify-between">
+        {badges.map((b) => (
+          <li key={b.id} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setPicked(b.id)}
+              aria-pressed={b.id === open.id}
+              aria-label={`${b.title}, ${b.unlocked ? "earned" : `${b.progress} of ${b.target}`}`}
+              className={cx("flex h-16 w-16 items-center justify-center rounded-2xl transition active:scale-90", b.id === open.id ? "bg-brand-soft" : "hover:bg-ink/5")}
+            >
+              <Image src={`/badges/${b.id}.webp`} alt="" width={48} height={48} quality={90} draggable={false} className={cx("h-12 w-12 object-contain", !b.unlocked && "opacity-45 grayscale")} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2 px-2 pb-1" aria-live="polite">
+        <b>{open.title}</b>
+        <span className="text-sm text-ink-soft">{open.description}</span>
+        <span className={cx("ml-auto text-sm font-bold", open.unlocked ? "text-leaf-deep" : "text-brand")}>{open.unlocked ? "Earned" : `${open.progress} of ${open.target}`}</span>
+      </p>
     </div>
   );
 }
