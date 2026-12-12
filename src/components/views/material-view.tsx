@@ -15,7 +15,7 @@ import { Mascot } from "@/components/mascot";
 import { Art } from "@/components/art";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
-import { IconArrowRight, IconBook, IconCalendar, IconChat, IconPhone, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconPlus, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
 import { useT } from "@/lib/i18n";
 
 /** Horizontal offsets (in % of the map width) that make the climb wind left and right. */
@@ -236,9 +236,7 @@ export function MaterialView() {
             <b className="t-title block">{t("Let Studdy call you")}</b>
             <span className="text-sm">{t("A spoken exam. Just answer the phone and talk.")}</span>
           </span>
-          <span className="flex h-11 w-11 shrink-0 animate-wiggle items-center justify-center rounded-full bg-leaf-deep">
-            <IconPhone size={22} />
-          </span>
+          <Art name="phone" size={48} className="animate-wiggle" />
         </Link>
         <Link href={`/teach?id=${material.id}`} className="group flex items-center gap-2 rounded-3xl bg-brand py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
           <Mascot pose="juggle" size={92} />

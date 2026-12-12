@@ -9,7 +9,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Art } from "./art";
-import { IconLanguage, IconLogout, IconPhone } from "./icons";
+import { IconLanguage, IconLogout } from "./icons";
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
 import { Scene } from "./scene";
@@ -113,7 +113,8 @@ function useNav() {
   return [
     { key: "home", href: "/home", label: t("Home"), art: "home" as const, match: ["/home"] },
     { key: "learn", href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: t("Learn"), art: "map" as const, match: ["/material", "/ask", "/listen", "/teach"] },
-    { key: "add", href: "/add", label: t("Add"), art: "add" as const, match: ["/add"] },
+    { key: "call", href: "/call", label: t("Call"), long: t("Studdy calls"), art: "phone" as const, match: ["/call"] },
+    { key: "add", href: "/add", label: t("Add"), long: t("Add material"), art: "add" as const, match: ["/add"] },
     { key: "plan", href: "/plan", label: t("Plan"), art: "calendar" as const, match: ["/plan"] },
     { key: "settings", href: "/settings", label: t("Settings"), art: "gear" as const, match: ["/settings"] },
   ];
@@ -142,35 +143,25 @@ function Chrome({ children }: { children: ReactNode }) {
       <Scene name={path === "/material" || path === "/teach" ? "sky" : focus || path === "/call" || path.startsWith("/listen") ? "room" : "meadow"} />
       <div className="flex min-h-dvh">
         {!focus && (
-          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-white/45 px-4 py-6 backdrop-blur-md lg:flex">
+          <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-white/85 px-4 py-6 backdrop-blur-md lg:flex">
             <div className="mb-8 flex items-center justify-between gap-1">
               <Logo href="/home" size={36} />
               <NotificationBell />
             </div>
             <nav aria-label={t("Main")} className="flex flex-col gap-1.5">
-              <Link
-                href="/call"
-                data-tour="nav-call"
-                aria-current={path === "/call" ? "page" : undefined}
-                className="call-sky group t-head order-2 my-1.5 flex min-h-14 items-center gap-3 rounded-2xl px-2.5 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 active:scale-[0.97]"
-              >
-                <CallIcon />
-                {t("Studdy calls")}
-              </Link>
-              {nav.map((n, i) => (
+              {nav.map((n) => (
                 <Link
                   key={n.key}
                   href={n.href}
                   data-tour={`nav-${n.key}`}
                   aria-current={isActive(n.match) ? "page" : undefined}
-                  style={{ order: i < 2 ? 1 : 3 }}
                   className={cx(
                     "group t-head flex min-h-13 items-center gap-3 rounded-2xl px-2.5 transition active:scale-[0.97]",
-                    isActive(n.match) ? "bg-white text-brand-deep shadow-[var(--shadow-soft)]" : "text-ink hover:bg-white/60",
+                    isActive(n.match) ? "bg-brand-soft text-brand-deep" : "text-ink hover:bg-brand-soft",
                   )}
                 >
                   <Art name={n.art} size={38} className="transition duration-200 group-hover:-rotate-6 group-hover:scale-115" />
-                  {n.href === "/add" ? t("Add material") : n.label}
+                  {n.long ?? n.label}
                 </Link>
               ))}
             </nav>
@@ -197,7 +188,7 @@ function Chrome({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {!focus && (
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 bg-white/55 px-5 backdrop-blur-md lg:hidden">
+            <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 bg-white/85 px-5 backdrop-blur-md lg:hidden">
               <Logo href="/home" size={34} className="[&>img:last-child]:max-[400px]:hidden" />
               <div className="flex items-center gap-2">
                 <StatChips />
@@ -212,19 +203,14 @@ function Chrome({ children }: { children: ReactNode }) {
       </div>
 
       {!focus && (
-        <nav aria-label={t("Main")} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-white/70 px-2 shadow-[var(--shadow-lift)] backdrop-blur-md lg:hidden">
+        <nav aria-label={t("Main")} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-white/90 px-2 shadow-[var(--shadow-lift)] backdrop-blur-md lg:hidden">
           <div className="flex h-16 items-center justify-between">
-            <Link href="/call" data-tour="nav-call" className="order-2 flex h-14 flex-1 flex-col items-center justify-end gap-0.5 pb-1 text-[0.6875rem] font-bold text-brand-deep transition active:scale-90">
-              <CallIcon className="-mt-7 h-13! w-13! ring-4 ring-white" />
-              {t("Call")}
-            </Link>
-            {nav.map((n, i) => (
+            {nav.map((n) => (
               <Link
                 key={n.key}
                 href={n.href}
                 data-tour={`nav-${n.key}`}
                 aria-current={isActive(n.match) ? "page" : undefined}
-                style={{ order: i < 2 ? 1 : 3 }}
                 className={cx("flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-bold transition active:scale-90", isActive(n.match) ? "text-brand-deep" : "text-ink-soft")}
               >
                 <Art name={n.art} size={34} className={cx("transition duration-200", isActive(n.match) ? "-translate-y-1 scale-120" : "opacity-85")} />
@@ -235,15 +221,6 @@ function Chrome({ children }: { children: ReactNode }) {
         </nav>
       )}
     </>
-  );
-}
-
-/** The green phone that opens "Studdy calls". */
-function CallIcon({ className = "" }: { className?: string }) {
-  return (
-    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-leaf-deep text-white shadow-[var(--shadow-soft)]", className)}>
-      <IconPhone size={22} className="animate-wiggle" />
-    </span>
   );
 }
 

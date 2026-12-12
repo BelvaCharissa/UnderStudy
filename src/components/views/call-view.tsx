@@ -12,6 +12,7 @@ import { speakLine, stopSpeaking, useDictation } from "@/lib/speech";
 import { addAnswer, uid, useStore } from "@/lib/store";
 import { pickTopic, topicPages } from "@/lib/topics";
 import type { CallLine, CallReply, Grade, Material, Topic } from "@/lib/types";
+import { Art } from "../art";
 import { IconCheckCircle, IconFile, IconKeyboard, IconMic, IconPhone } from "../icons";
 import { Mascot, type Pose } from "../mascot";
 import { Loading } from "../shell";
@@ -87,9 +88,7 @@ function PickTopic({ material }: { material: Material }) {
                     {topic.id === suggested.id && <span className="rounded-full bg-sun-soft px-3 py-1 text-sm font-bold">{t("Good one to start with")}</span>}
                   </span>
                 </span>
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-leaf-deep text-white transition group-hover:scale-110">
-                  <IconPhone size={24} />
-                </span>
+                <Art name="phone" size={52} className="transition group-hover:-rotate-12 group-hover:scale-115" />
               </Link>
             </li>
           );
