@@ -5,8 +5,10 @@ import { addDays, dayKey } from "@/lib/gamification";
 import type { Exam } from "@/lib/types";
 import { IconArrowLeft, IconArrowRight, IconCheck } from "./icons";
 import { cx } from "./ui";
+import { useT } from "@/lib/i18n";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Monday first: 1 January 2024 was a Monday. */
+const weekdays = (locale: string) => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, i + 1).toLocaleDateString(locale, { weekday: "short" }));
 
 interface Props {
   today: string;
@@ -24,6 +26,7 @@ interface Props {
  * and an exam can be dragged to another day (pointer events, so it works with a finger too).
  */
 export function DeskCalendar({ today, selected, onSelect, exams, onMoveExam, studied, planned, due }: Props) {
+  const t = useT();
   const [page, setPage] = useState({ month: today.slice(0, 7), dir: 1 });
   const [drag, setDrag] = useState<{ exam: Exam; x: number; y: number; over: string | null } | null>(null);
   const swipe = useRef<number | null>(null);
@@ -44,7 +47,7 @@ export function DeskCalendar({ today, selected, onSelect, exams, onMoveExam, stu
   const dayAt = (x: number, yy: number) => document.elementFromPoint(x, yy)?.closest<HTMLElement>("[data-day]")?.dataset.day ?? null;
 
   return (
-    <section aria-label="Calendar" className="relative select-none pt-5">
+    <section aria-label={t("Calendar")} className="relative select-none pt-5">
       {/* spiral rings */}
       <div aria-hidden="true" className="absolute inset-x-8 top-0 z-10 flex justify-between">
         {Array.from({ length: 9 }, (_, i) => (
@@ -69,23 +72,23 @@ export function DeskCalendar({ today, selected, onSelect, exams, onMoveExam, stu
         }}
       >
         <div className="flex items-center justify-between bg-brand px-3 pb-3 pt-7 text-white">
-          <button onClick={() => flip(-1)} aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white/15 active:scale-90">
+          <button onClick={() => flip(-1)} aria-label={t("Previous month")} className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white/15 active:scale-90">
             <IconArrowLeft size={22} />
           </button>
           <div className="text-center">
             <h2 className="t-title" aria-live="polite">
-              {first.toLocaleDateString("en-GB", { month: "long" })}
+              {first.toLocaleDateString(t.locale, { month: "long" })}
             </h2>
             <p className="t-foot">{y}</p>
           </div>
-          <button onClick={() => flip(1)} aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white/15 active:scale-90">
+          <button onClick={() => flip(1)} aria-label={t("Next month")} className="flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white/15 active:scale-90">
             <IconArrowRight size={22} />
           </button>
         </div>
 
         <div className="p-3 sm:p-5">
           <div className="grid grid-cols-7 text-center">
-            {WEEKDAYS.map((d, i) => (
+            {weekdays(t.locale).map((d, i) => (
               <span key={d} className={cx("t-foot py-2", i > 4 ? "text-cherry-deep" : "text-ink-soft")}>
                 {d}
               </span>
@@ -104,7 +107,7 @@ export function DeskCalendar({ today, selected, onSelect, exams, onMoveExam, stu
                   type="button"
                   data-day={d}
                   aria-pressed={on}
-                  aria-label={`${new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}${exam ? `, exam: ${exam.title}` : ""}${planned.has(d) ? ", study day" : ""}${did ? ", studied" : ""}`}
+                  aria-label={`${new Date(d + "T00:00").toLocaleDateString(t.locale, { day: "numeric", month: "long" })}${exam ? t(", exam: {0}", exam.title) : ""}${planned.has(d) ? t(", study day") : ""}${did ? t(", studied") : ""}`}
                   onClick={() => {
                     if (justMoved.current) justMoved.current = false;
                     else onSelect(d);
@@ -158,16 +161,16 @@ export function DeskCalendar({ today, selected, onSelect, exams, onMoveExam, stu
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 t-foot text-ink-soft">
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full border-[3px] border-cherry" /> Exam, drag to move
+              <span className="h-3 w-3 rounded-full border-[3px] border-cherry" />{" "}{t("Exam, drag to move")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-sky/60" /> Planned
+              <span className="h-3 w-3 rounded-full bg-sky/60" />{" "}{t("Planned")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-leaf-deep" /> Studied
+              <span className="h-3 w-3 rounded-full bg-leaf-deep" />{" "}{t("Studied")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-grape-deep" /> Review due
+              <span className="h-2 w-2 rounded-full bg-grape-deep" />{" "}{t("Review due")}
             </span>
           </div>
         </div>

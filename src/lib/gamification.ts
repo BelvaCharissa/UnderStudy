@@ -1,3 +1,4 @@
+import type { Translate } from "./i18n";
 import type { AnswerRecord, SessionRecord } from "./types";
 
 /** XP for one marked answer: effort counts, understanding counts more. */
@@ -72,7 +73,7 @@ export function dailyQuests(answers: AnswerRecord[], sessions: SessionRecord[], 
   const todays = answers.filter((a) => dayKey(a.at) === today);
   const xp = xpByDay(answers, sessions).get(today) ?? 0;
   return [
-    { id: "xp", title: `Earn ${goalXp} XP`, progress: Math.min(xp, goalXp), target: goalXp },
+    { id: "xp", title: "Earn {0} XP", progress: Math.min(xp, goalXp), target: goalXp },
     { id: "answers", title: "Answer 5 questions", progress: Math.min(todays.length, 5), target: 5 },
     { id: "great", title: "Score 80+ on 2 answers", progress: Math.min(todays.filter((a) => a.grade.score >= 80).length, 2), target: 2 },
   ];
@@ -128,9 +129,9 @@ export function badges(opts: { answers: AnswerRecord[]; xp: number; strongTopics
   ];
 }
 
-export function greeting(name: string, now = new Date()): string {
+export function greeting(name: string, t: Translate, now = new Date()): string {
   const h = now.getHours();
   const part = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   const first = name.trim().split(/\s+/)[0];
-  return first ? `${part}, ${first}!` : `${part}!`;
+  return first ? `${t(part)}, ${first}!` : `${t(part)}!`;
 }

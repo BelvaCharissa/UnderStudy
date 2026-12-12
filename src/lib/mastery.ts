@@ -87,6 +87,8 @@ export function isDue(p: TopicProgress, now = Date.now()): boolean {
   return p.dueAt !== null && p.dueAt <= now;
 }
 
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+
 export const STATUS_LABEL: Record<TopicStatus, string> = {
   new: "Not started",
   weak: "Weak",

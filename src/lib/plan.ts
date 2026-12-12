@@ -1,4 +1,5 @@
 import { addDays, dayKey, daysBetween } from "./gamification";
+import type { Translate } from "./i18n";
 import type { AnswerRecord, Exam, Material, TopicProgress } from "./types";
 
 export function sortedExams(exams: Exam[], today = dayKey(Date.now())): Exam[] {
@@ -9,10 +10,10 @@ export function daysUntil(date: string, today = dayKey(Date.now())): number {
   return daysBetween(today, date);
 }
 
-export function countdownLabel(days: number): string {
-  if (days <= 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return `In ${days} days`;
+export function countdownLabel(days: number, t: Translate): string {
+  if (days <= 0) return t("Today");
+  if (days === 1) return t("Tomorrow");
+  return t("In {0} days", days);
 }
 
 export interface PlanDay {
@@ -69,7 +70,7 @@ function esc(s: string) {
 }
 
 /** Calendar file with each exam (reminders a week and a day before) and daily study blocks with a reminder. */
-export function buildIcs(items: { exam: Exam; plan: PlanDay[]; materialTitle?: string }[], studyTime = "19:00"): string {
+export function buildIcs(items: { exam: Exam; plan: PlanDay[]; materialTitle?: string }[], t: Translate, studyTime = "19:00"): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const [hh, mm] = studyTime.split(":");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Understudy//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
@@ -80,17 +81,17 @@ export function buildIcs(items: { exam: Exam; plan: PlanDay[]; materialTitle?: s
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${icsDate(exam.date)}`,
       `DTEND;VALUE=DATE:${icsDate(addDays(exam.date, 1))}`,
-      `SUMMARY:${esc(`Exam: ${exam.title}`)}`,
-      `DESCRIPTION:${esc(materialTitle ? `Material: ${materialTitle}. Good luck!` : "Good luck!")}`,
+      `SUMMARY:${esc(t("Exam: {0}", exam.title))}`,
+      `DESCRIPTION:${esc(materialTitle ? `${materialTitle}. ${t("Good luck!")}` : t("Good luck!"))}`,
       "BEGIN:VALARM",
       "TRIGGER:-P7D",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${esc(`${exam.title} is in one week`)}`,
+      `DESCRIPTION:${esc(t("{0} is in one week", exam.title))}`,
       "END:VALARM",
       "BEGIN:VALARM",
       "TRIGGER:-P1D",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${esc(`${exam.title} is tomorrow`)}`,
+      `DESCRIPTION:${esc(t("{0} is tomorrow", exam.title))}`,
       "END:VALARM",
       "END:VEVENT",
     );
@@ -104,12 +105,12 @@ export function buildIcs(items: { exam: Exam; plan: PlanDay[]; materialTitle?: s
         `DTSTAMP:${stamp}`,
         `DTSTART:${start}`,
         `DTEND:${end}`,
-        `SUMMARY:${esc(`Study: ${day.topics.map((t) => t.title).join(", ")}`)}`,
-        `DESCRIPTION:${esc(`Practise in Understudy for ${exam.title}.`)}`,
+        `SUMMARY:${esc(t("Study: {0}", day.topics.map((x) => t(x.title)).join(", ")))}`,
+        `DESCRIPTION:${esc(t("Practise in Understudy for {0}.", exam.title))}`,
         "BEGIN:VALARM",
         "TRIGGER:-PT15M",
         "ACTION:DISPLAY",
-        "DESCRIPTION:Time to study",
+        `DESCRIPTION:${esc(t("Time to study"))}`,
         "END:VALARM",
         "END:VEVENT",
       );

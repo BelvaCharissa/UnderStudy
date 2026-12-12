@@ -17,11 +17,13 @@ import { Mascot } from "../mascot";
 import { Art, type ArtName } from "../art";
 import { Book, BookButton } from "../book";
 import { buttonClass, cx, SectionTitle, StatusChip } from "../ui";
+import { useT, type Translate } from "@/lib/i18n";
 
 /** The shelf shows seven books; suggestions fill the places the learner has not used yet. */
 const SHELF = 7;
 
 export function HomeView() {
+  const t = useT();
   const profile = useStore((s) => s.profile);
   const sessions = useStore((s) => s.sessions);
   const all = useAllProgress();
@@ -47,33 +49,33 @@ export function HomeView() {
   // Books that are not on the learner's own shelf yet. One tap adds them.
   const room = Math.max(0, SHELF - all.length);
   const ready = STARTERS.filter((b) => !all.some((a) => a.material.id === b.id)).slice(0, room);
-  const suggested = SUGGESTED.filter((t) => !all.some((a) => a.material.title === t.title)).slice(0, room - ready.length);
+  const suggested = SUGGESTED.filter((t) => !all.some((a) => (a.material.originalTitle ?? a.material.title) === t.title)).slice(0, room - ready.length);
 
-  async function addSuggested(t: (typeof SUGGESTED)[number]) {
-    setAdding(t.title);
+  async function addSuggested(book: (typeof SUGGESTED)[number]) {
+    setAdding(book.title);
     setAddError(null);
     try {
-      const url = articleUrl(t.title, "en");
+      const url = articleUrl(book.title, "en");
       const page = await api.fetchUrl({ url });
-      await createMaterial({ title: t.title, kind: "web", pages: page.pages, language, count: COLORS.indexOf(t.color), source: url, subject: t.subject });
+      await createMaterial({ title: book.title, kind: "web", pages: page.pages, language, count: COLORS.indexOf(book.color), source: url, subject: book.subject });
     } catch (e) {
-      setAddError((e as Error).message);
+      setAddError(t((e as Error).message));
     } finally {
       setAdding(null);
     }
   }
 
   const summary = (() => {
-    if (!stats.activeToday && stats.streakDays > 0) return `Keep your ${stats.streakDays}-day streak going — one lesson is enough today.`;
-    if (goalLeft === 0) return `Daily goal done: ${stats.todayXp} XP today. Great work!`;
-    if (stats.todayXp > 0) return `${stats.todayXp} XP so far today, ${goalLeft} more to hit your goal.`;
-    if (nextExam) return `${nextExam.title} is ${countdownLabel(daysUntil(nextExam.date, stats.today)).toLowerCase()}. Let’s get ready.`;
-    return "Ready for a quick lesson? It takes about three minutes.";
+    if (!stats.activeToday && stats.streakDays > 0) return t("Keep your {0}-day streak going — one lesson is enough today.", stats.streakDays);
+    if (goalLeft === 0) return t("Daily goal done: {0} XP today. Great work!", stats.todayXp);
+    if (stats.todayXp > 0) return t("{0} XP so far today, {1} more to hit your goal.", stats.todayXp, goalLeft);
+    if (nextExam) return t("{0} is {1}. Let’s get ready.", nextExam.title, countdownLabel(daysUntil(nextExam.date, stats.today), t).toLowerCase());
+    return t("Ready for a quick lesson? It takes about three minutes.");
   })();
 
   const attention = [
-    ...due.map((d) => ({ material: d.material, topic: d.topic, p: d.progress, why: "Review due" })),
-    ...weak.filter((w) => !due.some((d) => d.progress.topicId === w.p.topicId && d.material.id === w.material.id)).map((w) => ({ ...w, why: "Weak topic" })),
+    ...due.map((d) => ({ material: d.material, topic: d.topic, p: d.progress, why: t("Review due") })),
+    ...weak.filter((w) => !due.some((d) => d.progress.topicId === w.p.topicId && d.material.id === w.material.id)).map((w) => ({ ...w, why: t("Weak topic") })),
   ].slice(0, 5);
 
   return (
@@ -81,21 +83,21 @@ export function HomeView() {
       {/* greeting, straight on the sky */}
       <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
         <div className="min-w-0">
-          <p className="t-foot text-ink-soft">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="t-large mt-1 sm:text-[2.75rem]">{greeting(profile.name, now)}</h1>
+          <p className="t-foot text-ink-soft">{now.toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="t-large mt-1 sm:text-[2.75rem]">{greeting(profile.name, t, now)}</h1>
           <p className="mt-2 max-w-md text-[1.0625rem] text-ink-soft">{summary}</p>
         </div>
         <Mascot cycle={stats.activeToday ? ["jump", "dance", "trophy"] : ["wave", "run", "juggle"]} size={220} priority className="max-sm:h-32! max-sm:w-32!" />
         {focus?.path.current && (
-          <div className="col-span-2 mt-4 flex items-center gap-3 sm:mt-0">
+          <div data-tour="start" className="col-span-2 mt-4 flex w-fit max-w-full items-center gap-3 sm:mt-0 max-sm:w-full">
             <Link href={nodeHref(focus.material.id, focus.path.current, profile.readTopics)} className={buttonClass("brand", "lg", "min-w-0 max-sm:flex-1")}>
-              <span className="min-w-0 truncate">{nodeTitle(focus.path.current)}</span> <IconArrowRight size={20} className="shrink-0" />
+              <span className="min-w-0 truncate">{nodeTitle(focus.path.current, t)}</span> <IconArrowRight size={20} className="shrink-0" />
             </Link>
             {focus.path.current.type === "topic" && (
               <Link
                 href={`/listen?id=${focus.material.id}&topic=${focus.path.current.topic.id}`}
-                aria-label={`Listen to ${focus.path.current.topic.title}`}
-                title="Listen instead of reading"
+                aria-label={t("Listen to {0}", focus.path.current.topic.title)}
+                title={t("Listen instead of reading")}
                 className={buttonClass("white", "lg", "w-14 shrink-0 px-0!")}
               >
                 <IconHeadphones size={22} />
@@ -106,15 +108,15 @@ export function HomeView() {
       </section>
 
       {/* progress medallions */}
-      <section aria-label="Your progress" className="mt-8 flex justify-around gap-2 sm:justify-start sm:gap-12">
-        <Medal value={stats.streakDays} label="day streak" pct={stats.activeToday ? 100 : 0} color="var(--color-orange)" art="flame" />
-        <Medal value={stats.todayXp} label={`of ${stats.goalXp} XP today`} pct={(stats.todayXp / stats.goalXp) * 100} color="var(--color-sun)" art="bolt" />
-        <Medal value={stats.level} label={`level · ${stats.xpForNext - stats.xpIntoLevel} XP left`} pct={stats.progress * 100} color="var(--color-brand)" art="medal" />
+      <section aria-label={t("Your progress")} className="mt-8 flex justify-around gap-2 sm:justify-start sm:gap-12">
+        <Medal value={stats.streakDays} label={t("day streak")} pct={stats.activeToday ? 100 : 0} color="var(--color-orange)" art="flame" />
+        <Medal value={stats.todayXp} label={t("of {0} XP today", stats.goalXp)} pct={(stats.todayXp / stats.goalXp) * 100} color="var(--color-sun)" art="bolt" />
+        <Medal value={stats.level} label={t("level · {0} XP left", stats.xpForNext - stats.xpIntoLevel)} pct={stats.progress * 100} color="var(--color-brand)" art="medal" />
       </section>
 
       {/* bookshelf */}
-      <section aria-labelledby="materials-h" className="mt-10">
-        <SectionTitle id="materials-h">Your bookshelf</SectionTitle>
+      <section data-tour="shelf" aria-labelledby="materials-h" className="mt-10">
+        <SectionTitle id="materials-h">{t("Your bookshelf")}</SectionTitle>
         <ul className="shelf grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
           {paths.map(({ material, path }) => {
             const exam = exams.find((e) => e.materialId === material.id);
@@ -123,11 +125,11 @@ export function HomeView() {
                 <Book
                   href={`/material?id=${material.id}`}
                   color={material.color}
-                  subject={material.subject ?? "My notes"}
+                  subject={t(material.subject ?? "My notes")}
                   title={material.title}
                   progress={path.completed / Math.max(1, path.total)}
-                  note={`${path.completed} of ${path.total} topics`}
-                  tag={exam ? countdownLabel(daysUntil(exam.date, stats.today)) : undefined}
+                  note={t("{0} of {1} topics", path.completed, path.total)}
+                  tag={exam ? countdownLabel(daysUntil(exam.date, stats.today), t) : undefined}
                 />
               </li>
             );
@@ -138,17 +140,17 @@ export function HomeView() {
               className="flex aspect-[3/4] w-32 flex-col items-center justify-center gap-2 rounded-l-md rounded-r-2xl border-[3px] border-dashed border-brand/50 bg-white/70 p-3 text-center font-bold text-brand-deep transition hover:-translate-y-2 hover:bg-white active:scale-95 sm:w-36"
             >
               <IconPlus size={30} />
-              Add your own notes
+              {t("Add your own notes")}
             </Link>
           </li>
           {ready.map((b) => (
             <li key={b.id} className="shelf-slot">
-              <BookButton color={b.color} subject={b.subject} title={b.title} note="Tap to add" onClick={() => saveMaterials([starterMaterial(b.id)!])} />
+              <BookButton color={b.color} subject={t(b.subject)} title={t(b.title)} note={t("Tap to add")} onClick={() => saveMaterials([starterMaterial(b.id)!])} />
             </li>
           ))}
-          {suggested.map((t) => (
-            <li key={t.title} className="shelf-slot">
-              <BookButton color={t.color} subject={t.subject} title={t.title} note={adding === t.title ? "Adding…" : "Tap to add"} disabled={adding !== null} onClick={() => addSuggested(t)} />
+          {suggested.map((book) => (
+            <li key={book.title} className="shelf-slot">
+              <BookButton color={book.color} subject={t(book.subject)} title={t(book.title)} note={adding === book.title ? t("Adding…") : t("Tap to add")} disabled={adding !== null} onClick={() => addSuggested(book)} />
             </li>
           ))}
         </ul>
@@ -161,11 +163,11 @@ export function HomeView() {
 
       {/* today */}
       <section aria-labelledby="today-h" className="mt-12">
-        <SectionTitle id="today-h">Today</SectionTitle>
+        <SectionTitle id="today-h">{t("Today")}</SectionTitle>
         <div className="card grid grid-cols-1 gap-x-10 gap-y-6 p-5 sm:p-7 md:grid-cols-2">
           <div>
             <h3 className="t-head mb-3 flex items-center gap-2">
-              <IconTarget size={20} className="text-brand" /> Daily quests
+              <IconTarget size={20} className="text-brand" />{" "}{t("Daily quests")}
             </h3>
             <ul className="flex flex-col gap-4">
               {stats.quests.map((q) => {
@@ -177,7 +179,7 @@ export function HomeView() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2 font-bold">
-                        {q.title}
+                        {t(q.title, q.target)}
                         <span className="t-foot text-ink-soft">
                           {q.progress}/{q.target}
                         </span>
@@ -195,19 +197,18 @@ export function HomeView() {
           <div>
             <h3 className="t-head mb-3 flex items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <IconCalendar size={20} className="text-cherry-deep" /> Coming up
+                <IconCalendar size={20} className="text-cherry-deep" />{" "}{t("Coming up")}
               </span>
               <Link href="/plan" className="t-foot text-brand hover:underline">
-                Open plan
+                {t("Open plan")}
               </Link>
             </h3>
             {exams.length === 0 && attention.length === 0 && (
               <p className="text-ink-soft">
-                Nothing yet.{" "}
+                {t("Nothing yet. Add an exam to get a study plan and reminders.")}{" "}
                 <Link href="/plan" className="font-bold text-brand hover:underline">
-                  Add an exam
+                  {t("Add an exam")}
                 </Link>{" "}
-                to get a study plan and reminders.
               </p>
             )}
             <ul className="flex flex-col divide-y divide-line">
@@ -218,11 +219,11 @@ export function HomeView() {
                     <Link href="/plan" className="flex items-center gap-3 py-2.5 transition active:scale-[0.98]">
                       <span className={cx("flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full leading-none text-white", d <= 7 ? "bg-cherry-deep" : "bg-sky-deep")}>
                         <span className="t-head leading-none!">{Math.max(0, d)}</span>
-                        <span className="text-[0.625rem] font-bold">{d === 1 ? "day" : "days"}</span>
+                        <span className="text-[0.625rem] font-bold">{d === 1 ? t("day") : t("days")}</span>
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-bold">{e.title}</span>
-                        <span className="t-foot text-ink-soft">{countdownLabel(d)}</span>
+                        <span className="t-foot text-ink-soft">{countdownLabel(d, t)}</span>
                       </span>
                     </Link>
                   </li>
@@ -249,10 +250,8 @@ export function HomeView() {
       {/* badges */}
       <section aria-labelledby="badges-h" className="mt-10">
         <SectionTitle id="badges-h">
-          Badges
-          <span className="ml-2 text-base text-brand">
-            {stats.badges.filter((b) => b.unlocked).length} of {stats.badges.length}
-          </span>
+          {t("Badges")}
+          <span className="ml-2 text-base text-brand">{t("{0} of {1}", stats.badges.filter((b) => b.unlocked).length, stats.badges.length)}</span>
         </SectionTitle>
         <BadgeStrip badges={stats.badges} />
       </section>
@@ -262,6 +261,7 @@ export function HomeView() {
 
 /** One slim row of medals. Tapping one shows how to earn it; the closest goal is open at first. */
 function BadgeStrip({ badges }: { badges: Badge[] }) {
+  const t = useT();
   const next = [...badges].filter((b) => !b.unlocked).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
   const [picked, setPicked] = useState<string | null>(null);
   const open = badges.find((b) => b.id === picked) ?? next ?? badges[0];
@@ -274,7 +274,7 @@ function BadgeStrip({ badges }: { badges: Badge[] }) {
               type="button"
               onClick={() => setPicked(b.id)}
               aria-pressed={b.id === open.id}
-              aria-label={`${b.title}, ${b.unlocked ? "earned" : `${b.progress} of ${b.target}`}`}
+              aria-label={`${t(b.title)}, ${b.unlocked ? t("Earned") : t("{0} of {1}", b.progress, b.target)}`}
               className={cx("flex h-16 w-16 items-center justify-center rounded-2xl transition active:scale-90", b.id === open.id ? "bg-brand-soft" : "hover:bg-ink/5")}
             >
               <Image src={`/badges/${b.id}.webp`} alt="" width={48} height={48} quality={90} draggable={false} className={cx("h-12 w-12 object-contain", !b.unlocked && "opacity-45 grayscale")} />
@@ -283,9 +283,9 @@ function BadgeStrip({ badges }: { badges: Badge[] }) {
         ))}
       </ul>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-2 px-2 pb-1" aria-live="polite">
-        <b>{open.title}</b>
-        <span className="text-sm text-ink-soft">{open.description}</span>
-        <span className={cx("ml-auto text-sm font-bold", open.unlocked ? "text-leaf-deep" : "text-brand")}>{open.unlocked ? "Earned" : `${open.progress} of ${open.target}`}</span>
+        <b>{t(open.title)}</b>
+        <span className="text-sm text-ink-soft">{t(open.description)}</span>
+        <span className={cx("ml-auto text-sm font-bold", open.unlocked ? "text-leaf-deep" : "text-brand")}>{open.unlocked ? t("Earned") : t("{0} of {1}", open.progress, open.target)}</span>
       </p>
     </div>
   );
@@ -308,8 +308,8 @@ function Medal({ value, label, pct, color, art }: { value: number; label: string
   );
 }
 
-function nodeTitle(n: NonNullable<ReturnType<typeof buildPath>["current"]>) {
-  if (n.type === "topic") return `${n.lessonsDone > 0 ? "Continue" : "Start"}: ${n.topic.title}`;
-  if (n.type === "review") return `Unit ${n.unit} review`;
-  return "Final check";
+function nodeTitle(n: NonNullable<ReturnType<typeof buildPath>["current"]>, t: Translate) {
+  if (n.type === "topic") return `${n.lessonsDone > 0 ? t("Continue") : t("Start")}: ${n.topic.title}`;
+  if (n.type === "review") return t("Unit {0} review", n.unit);
+  return t("Final check");
 }

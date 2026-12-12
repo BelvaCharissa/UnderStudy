@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useAllProgress, useStats } from "@/lib/hooks";
+import { useAllProgress, useStats, useMaterials } from "@/lib/hooks";
 import { uid, updateProfile, useStore } from "@/lib/store";
 import { addDays, dayKey, xpByDay } from "@/lib/gamification";
 import { buildIcs, countdownLabel, daysUntil, sortedExams, studiedDays, studyPlan } from "@/lib/plan";
@@ -13,10 +13,12 @@ import { Mascot } from "../mascot";
 import { PageHeader } from "../shell";
 import { IconDownload, IconPlus, IconTrash } from "../icons";
 import { Button, cx } from "../ui";
+import { useT } from "@/lib/i18n";
 
 export function PlanView() {
+  const t = useT();
   const profile = useStore((s) => s.profile);
-  const materials = useStore((s) => s.materials);
+  const materials = useMaterials();
   const answers = useStore((s) => s.answers);
   const sessions = useStore((s) => s.sessions);
   const all = useAllProgress();
@@ -49,9 +51,9 @@ export function PlanView() {
   }, [all, today]);
   const planDays = useMemo(() => {
     const m = new Map<string, { exam: string; topics: string[] }[]>();
-    for (const { exam, plan } of plans) for (const d of plan) m.set(d.date, [...(m.get(d.date) ?? []), { exam: exam.title, topics: d.topics.map((t) => t.title) }]);
+    for (const { exam, plan } of plans) for (const d of plan) m.set(d.date, [...(m.get(d.date) ?? []), { exam: exam.title, topics: d.topics.map((x) => t(x.title)) }]);
     return m;
-  }, [plans]);
+  }, [plans, t]);
 
   function saveExam() {
     if (!draft || !draft.title.trim() || !draft.date) return;
@@ -61,7 +63,7 @@ export function PlanView() {
   }
 
   function downloadIcs() {
-    const ics = buildIcs(plans.map(({ exam, plan, material }) => ({ exam, plan, materialTitle: material?.title })));
+    const ics = buildIcs(plans.map(({ exam, plan, material }) => ({ exam, plan, materialTitle: material?.title })), t);
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -80,15 +82,15 @@ export function PlanView() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-5 sm:px-8 lg:pt-10">
       <PageHeader
-        title="Exam plan"
-        subtitle="Tap a day to see it or add an exam. Drag a circled exam to move it."
+        title={t("Exam plan")}
+        subtitle={t("Tap a day to see it or add an exam. Drag a circled exam to move it.")}
         action={
           <div className="flex flex-wrap gap-2">
             <Button tone="white" size="sm" onClick={downloadIcs} disabled={!exams.length}>
-              <IconDownload size={18} /> Send to my calendar
+              <IconDownload size={18} />{" "}{t("Send to my calendar")}
             </Button>
             <Button size="sm" onClick={() => setDraft({ id: uid("e"), title: "", date: addDays(today, 7) })}>
-              <IconPlus size={18} /> Add exam
+              <IconPlus size={18} />{" "}{t("Add exam")}
             </Button>
           </div>
         }
@@ -100,8 +102,8 @@ export function PlanView() {
             autoFocus
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            placeholder="Exam name, e.g. Biology final"
-            aria-label="Exam name"
+            placeholder={t("Exam name, e.g. Biology final")}
+            aria-label={t("Exam name")}
             className="h-12 field px-3"
           />
           <input
@@ -109,16 +111,16 @@ export function PlanView() {
             value={draft.date}
             min={today}
             onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-            aria-label="Exam date"
+            aria-label={t("Exam date")}
             className="h-12 field px-3"
           />
           <select
             value={draft.materialId ?? ""}
             onChange={(e) => setDraft({ ...draft, materialId: e.target.value || undefined })}
-            aria-label="Material for this exam"
+            aria-label={t("Material for this exam")}
             className="h-12 field px-3"
           >
-            <option value="">No material yet</option>
+            <option value="">{t("No material yet")}</option>
             {materials.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.title}
@@ -127,10 +129,10 @@ export function PlanView() {
           </select>
           <div className="flex gap-2">
             <Button onClick={saveExam} disabled={!draft.title.trim()}>
-              Save
+              {t("Save")}
             </Button>
             <Button tone="ghost" onClick={() => setDraft(null)}>
-              Cancel
+              {t("Cancel")}
             </Button>
           </div>
         </div>
@@ -154,19 +156,19 @@ export function PlanView() {
             <div key={selected} className="min-w-0 flex-1 -rotate-1 animate-pop rounded-sm bg-[#ffe988] p-5 shadow-[var(--shadow-lift)]">
               <span aria-hidden="true" className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2 bg-white/60" />
               <p className="t-title">
-                {new Date(selected + "T00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-                {selected === today && <span className="t-foot ml-2 rounded-full bg-brand px-2.5 py-0.5 text-white">Today</span>}
+                {new Date(selected + "T00:00").toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" })}
+                {selected === today && <span className="t-foot ml-2 rounded-full bg-brand px-2.5 py-0.5 text-white">{t("Today")}</span>}
               </p>
-              {!sel.exam && !sel.plan.length && !sel.due.length && !sel.xp && <p className="mt-1">Nothing planned for this day.</p>}
-              {sel.exam && <p className="t-head mt-2 text-cherry-deep">Exam: {sel.exam.title}</p>}
+              {!sel.exam && !sel.plan.length && !sel.due.length && !sel.xp && <p className="mt-1">{t("Nothing planned for this day.")}</p>}
+              {sel.exam && <p className="t-head mt-2 text-cherry-deep">{t("Exam: {0}", sel.exam.title)}</p>}
               {sel.xp > 0 && (
                 <p className="mt-2 flex items-center gap-1.5 font-bold">
-                  <Art name="flame" size={24} /> You studied and earned {sel.xp} XP
+                  <Art name="flame" size={24} />{" "}{t("You studied and earned {0} XP", sel.xp)}
                 </p>
               )}
               {sel.plan.map((p) => (
                 <div key={p.exam} className="mt-2">
-                  <p className="t-foot">Study for {p.exam}</p>
+                  <p className="t-foot">{t("Study for {0}", p.exam)}</p>
                   <ul className="mt-0.5 list-inside list-disc font-bold">
                     {p.topics.map((t) => (
                       <li key={t}>{t}</li>
@@ -174,7 +176,7 @@ export function PlanView() {
                   </ul>
                 </div>
               ))}
-              {sel.due.length > 0 && <p className="mt-2 font-bold">Review due: {sel.due.join(", ")}</p>}
+              {sel.due.length > 0 && <p className="mt-2 font-bold">{t("Review due: {0}", sel.due.join(", "))}</p>}
               {selected >= today && !sel.exam && (
                 <button
                   onClick={() => {
@@ -183,7 +185,7 @@ export function PlanView() {
                   }}
                   className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 font-bold text-white transition active:scale-95"
                 >
-                  <IconPlus size={18} /> Add an exam on this day
+                  <IconPlus size={18} />{" "}{t("Add an exam on this day")}
                 </button>
               )}
             </div>
@@ -196,8 +198,8 @@ export function PlanView() {
           {exams.length === 0 && (
             <div className="flex flex-col items-center text-center">
               <Mascot pose="calendar" size={190} />
-              <p className="t-title mt-2 rounded-full bg-white/85 px-4 py-1">No upcoming exams</p>
-              <p className="mt-2 max-w-64 rounded-2xl bg-white/85 px-4 py-2">Tap a day on the calendar to add one and get a study plan.</p>
+              <p className="t-title mt-2 rounded-full bg-white/85 px-4 py-1">{t("No upcoming exams")}</p>
+              <p className="mt-2 max-w-64 rounded-2xl bg-white/85 px-4 py-2">{t("Tap a day on the calendar to add one and get a study plan.")}</p>
             </div>
           )}
           {plans.map(({ exam, material, plan }) => {
@@ -207,19 +209,19 @@ export function PlanView() {
                 <div className="flex items-start gap-3">
                   <span className={cx("flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full leading-none text-white", d <= 7 ? "bg-cherry-deep" : "bg-sky-deep")}>
                     <span className="font-display text-2xl font-bold">{Math.max(0, d)}</span>
-                    <span className="text-[0.6rem] font-bold uppercase">{d === 1 ? "day" : "days"}</span>
+                    <span className="text-[0.6rem] font-bold uppercase">{d === 1 ? t("day") : t("days")}</span>
                   </span>
                   <div className="min-w-0 flex-1">
                     <h2 className="t-head">{exam.title}</h2>
                     <p className="text-sm text-ink-soft">
-                      {new Date(exam.date + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {countdownLabel(d)}
+                      {new Date(exam.date + "T00:00").toLocaleDateString(t.locale, { weekday: "short", day: "numeric", month: "short" })} · {countdownLabel(d, t)}
                     </p>
                     {material ? (
                       <Link href={`/material?id=${material.id}`} className="text-sm font-bold text-sky-deep hover:underline">
                         {material.title}
                       </Link>
                     ) : (
-                      <p className="text-sm font-semibold text-ink-faint">No material linked</p>
+                      <p className="text-sm font-semibold text-ink-faint">{t("No material linked")}</p>
                     )}
                   </div>
                   <div className="flex shrink-0 flex-col gap-1">
@@ -227,11 +229,11 @@ export function PlanView() {
                       onClick={() => setDraft(exam)}
                       className="min-h-10 rounded-full px-3 text-sm font-bold text-ink-soft hover:bg-ink/5"
                     >
-                      Edit
+                      {t("Edit")}
                     </button>
                     <button
                       onClick={() => updateProfile({ exams: profile.exams.filter((e) => e.id !== exam.id) })}
-                      aria-label={`Delete ${exam.title}`}
+                      aria-label={t("Delete {0}", exam.title)}
                       className="flex min-h-10 items-center justify-center rounded-full px-2 text-ink-soft hover:bg-cherry-soft hover:text-cherry-deep"
                     >
                       <IconTrash size={16} />
@@ -240,16 +242,16 @@ export function PlanView() {
                 </div>
                 {material && (
                   <ol className="mt-3 flex flex-col divide-y divide-line">
-                    {plan.length === 0 && <li className="text-sm text-ink-soft">Every topic is strong. Keep it fresh with a final check.</li>}
+                    {plan.length === 0 && <li className="text-sm text-ink-soft">{t("Every topic is strong. Keep it fresh with a final check.")}</li>}
                     {plan.slice(0, 5).map((day) => (
                       <li key={day.date} className="flex items-start gap-2 py-2 text-sm">
                         <span className="w-16 shrink-0 font-bold">
-                          {day.date === today ? "Today" : new Date(day.date + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}
+                          {day.date === today ? t("Today") : new Date(day.date + "T00:00").toLocaleDateString(t.locale, { weekday: "short", day: "numeric" })}
                         </span>
-                        <span className="min-w-0 font-semibold">{day.topics.map((t) => t.title).join(", ")}</span>
+                        <span className="min-w-0 font-semibold">{day.topics.map((x) => t(x.title)).join(", ")}</span>
                       </li>
                     ))}
-                    {plan.length > 5 && <li className="text-xs font-bold text-ink-soft">+{plan.length - 5} more days in the calendar</li>}
+                    {plan.length > 5 && <li className="text-xs font-bold text-ink-soft">{t("+{0} more days in the calendar", plan.length - 5)}</li>}
                   </ol>
                 )}
               </section>
@@ -257,10 +259,10 @@ export function PlanView() {
           })}
 
           <p className="rounded-2xl bg-white/85 px-4 py-3 text-sm">
-            <b>Send to my calendar</b> adds alerts on your phone a week and a day before each exam, and 15 minutes before each study session.
+            <b>{t("Send to my calendar")}</b>{" "}{t("adds alerts on your phone a week and a day before each exam, and 15 minutes before each study session.")}
           </p>
 
-          {past.length > 0 && <p className="t-foot w-fit rounded-full bg-white/85 px-3 py-1">{past.length} past exam{past.length === 1 ? "" : "s"} hidden.</p>}
+          {past.length > 0 && <p className="t-foot w-fit rounded-full bg-white/85 px-3 py-1">{t("Past exams hidden: {0}", past.length)}</p>}
         </div>
       </div>
     </div>
