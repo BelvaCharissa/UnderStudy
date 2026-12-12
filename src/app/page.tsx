@@ -20,6 +20,13 @@ const FEATURES: { pose: Pose; blob: string; title: string; body: string; points:
     points: ["Why and what-if questions, not recall", "Quotes checked against the page", "Says so when something isn’t covered"],
   },
   {
+    pose: "dizzy",
+    blob: "bg-[#bfe6ff]",
+    title: "Teach Studdy, and catch the mistake",
+    body: "Studdy explains your material and gets one thing wrong. Find it, then teach the right version in your own words.",
+    points: ["You can’t spot it by memorising", "Every fix is proved by your own pages", "Learn to check what an AI tells you"],
+  },
+  {
     pose: "stones",
     blob: "bg-[#d9ccff]",
     title: "Climb level by level",
