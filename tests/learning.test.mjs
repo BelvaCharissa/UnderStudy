@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { computeProgress, DAY, difficultyFor, isDue, masteryScore, statusFor } from "../src/lib/mastery.ts";
-import { verifyQuote } from "../src/lib/text.ts";
+import { verifyQuote, wordsAppearIn } from "../src/lib/text.ts";
 
 const pages = [
   { n: 1, text: "Plants make glucose from carbon dioxide and water. They use light energy to do this." },
@@ -19,6 +19,11 @@ test("a quote from the material is verified and gets the right page", () => {
 test("an invented quote is never marked as verified", () => {
   const found = verifyQuote("Transformers use self-attention to weigh every token in a sequence.", pages);
   assert.ok(!found?.verified);
+});
+
+test("a claim is only listed as not covered when the material really doesn't mention it", () => {
+  assert.ok(wordsAppearIn("Plants use the light energy to make glucose", pages));
+  assert.ok(!wordsAppearIn("Transformers weigh every token with attention", pages));
 });
 
 test("one bad answer is not enough to call a topic weak, two are", () => {

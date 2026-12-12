@@ -30,6 +30,14 @@ export interface Chunk {
 }
 
 /** Split pages into ~700 character chunks on sentence boundaries, keeping the page number. */
+/** True when almost every important word of a claim also appears in the material. Word endings are ignored. */
+export function wordsAppearIn(claim: string, pages: Page[]): boolean {
+  const stem = (word: string) => word.slice(0, 5);
+  const words = contentTokens(claim).map(stem);
+  const material = new Set(pages.flatMap((p) => contentTokens(p.text)).map(stem));
+  return words.length > 2 && words.filter((w) => material.has(w)).length / words.length >= 0.75;
+}
+
 export function chunkPages(pages: Page[], size = 700): Chunk[] {
   const out: Chunk[] = [];
   for (const p of pages) {

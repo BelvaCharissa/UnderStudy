@@ -2,7 +2,7 @@ import { z } from "zod";
 import { runObject, aiEnabled } from "./ai";
 import * as mock from "./mock";
 import { getLanguage, NOT_COVERED } from "../languages";
-import { bm25, chunkPages, pagesForPrompt, totalChars, verifyQuote } from "../text";
+import { bm25, chunkPages, pagesForPrompt, totalChars, verifyQuote, wordsAppearIn } from "../text";
 import type { CallLine, CallReply, Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "../types";
 import { QUESTION_TYPE_LABEL } from "../types";
 
@@ -212,7 +212,8 @@ ${pagesForPrompt(input.pages, 100_000)}`,
       score: scoreFromRubric(data.rubricCheck, input.question.rubric.length) ?? Math.max(0, Math.min(100, Math.round(data.score))),
       right: data.right,
       missing: data.missing,
-      notCovered: data.notCovered,
+      // The model sometimes calls a claim "not covered" although the material does mention it.
+      notCovered: data.notCovered.filter((claim) => !wordsAppearIn(claim, input.pages)),
       explanation: data.explanation,
       citation: citationFrom(data.citation, input.pages),
     },
