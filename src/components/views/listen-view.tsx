@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useMaterial, useProgress } from "@/lib/hooks";
-import { useStore } from "@/lib/store";
+import { updateProfile, useStore } from "@/lib/store";
+import { readKey } from "@/lib/path";
 import { guessTextLanguage, useNarrator } from "@/lib/speech";
 import { splitSentences } from "@/lib/text";
 import type { Citation, Material, Topic } from "@/lib/types";
@@ -22,6 +23,19 @@ interface Segment {
   lang: string;
   /** paragraph the sentence belongs to */
   group: number;
+}
+
+/** One line of the read-then-practise checklist. */
+function Step({ n, done, active, title, body }: { n: number; done: boolean; active: boolean; title: string; body: string }) {
+  return (
+    <li className="flex gap-3">
+      <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold", done ? "bg-leaf-deep text-white" : active ? "bg-brand text-white" : "bg-ink/8 text-ink-soft")}>{done ? <IconCheckCircle size={20} /> : n}</span>
+      <span>
+        <b className="t-head block">{title}</b>
+        <span className="text-sm text-ink-soft">{body}</span>
+      </span>
+    </li>
+  );
 }
 
 export function ListenView() {
@@ -43,7 +57,9 @@ export function ListenView() {
 }
 
 function Player({ material, topic }: { material: Material; topic: Topic }) {
+  const router = useRouter();
   const language = useStore((s) => s.settings.language);
+  const readTopics = useStore((s) => s.profile.readTopics) ?? [];
   const progress = useProgress(material);
   const [mode, setMode] = useState<Mode>("explain");
   const [rate, setRate] = useState("1");
@@ -110,11 +126,19 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
   const next = material.topics[index + 1];
   const status = progress.find((p) => p.topicId === topic.id)?.status ?? "new";
 
+  const key = readKey(material.id, topic.id);
+  const read = readTopics.includes(key) || status !== "new";
+
+  function practise() {
+    if (!readTopics.includes(key)) updateProfile({ readTopics: [...readTopics, key] });
+    router.push(`/practice?id=${material.id}&mode=lesson&topic=${topic.id}`);
+  }
+
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:py-6">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-5 py-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:py-8">
       <div className="min-w-0">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <Link href={`/material?id=${material.id}`} className="inline-flex items-center gap-1 font-bold text-ink-soft hover:text-ink">
+          <Link href={`/material?id=${material.id}`} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-white/85 px-4 font-bold text-ink-soft hover:text-ink">
             <IconArrowLeft size={18} /> Path
           </Link>
           <LanguagePicker compact />
@@ -124,12 +148,11 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
         <section className="card p-4 sm:p-5" aria-label="Audio player">
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
-              <span className="absolute inset-0 m-auto h-20 w-20 rounded-full bg-sky-soft sm:h-28 sm:w-28" aria-hidden="true" />
               <Mascot pose={loading ? "think" : narrator.playing ? "dance" : "wave"} size={168} priority className="max-sm:h-24! max-sm:w-24!" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="inline-flex items-center gap-1.5 t-foot text-brand">
-                <IconHeadphones size={16} /> Listen · Topic {index + 1} of {material.topics.length}
+                <IconHeadphones size={16} /> Read or listen · Topic {index + 1} of {material.topics.length}
               </p>
               <h1 className="mt-1 t-large max-sm:text-2xl">{topic.title}</h1>
               <p className="mt-1 text-sm text-ink-soft">
@@ -267,21 +290,33 @@ function Player({ material, topic }: { material: Material; topic: Topic }) {
                   </div>
                 );
               })}
+              {segments.length > 0 && (
+                <div className="mt-4 flex flex-col items-center gap-3 border-t-2 border-line pt-6 text-center">
+                  <p className="t-title">That’s the whole topic</p>
+                  <Button size="lg" onClick={practise}>
+                    I’ve got it, start practice
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </section>
       </div>
 
       <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="card p-4">
-          <p className="t-head">Ready to check?</p>
-          <p className="mt-1 text-sm text-ink-soft">Listening helps, but answering questions is how it sticks.</p>
-          <div className="mt-2">
-            <StatusChip status={status} />
-          </div>
-          <LinkButton href={`/practice?id=${material.id}&mode=lesson&topic=${topic.id}`} className="mt-3 w-full">
-            Practise this topic
-          </LinkButton>
+        <div className="card p-5">
+          <ol className="flex flex-col gap-3">
+            <Step n={1} done={read} active={!read} title="Read or listen" body="Read the text, or let Studdy read it to you." />
+            <Step n={2} done={status !== "new"} active={read} title="Practise" body="Four questions on what you just learned." />
+          </ol>
+          {read ? (
+            <Button onClick={practise} className="mt-4 w-full">
+              Practise this topic
+            </Button>
+          ) : (
+            <p className="mt-4 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-bold text-brand-deep">Practice opens at the end of the text.</p>
+          )}
+          {status !== "new" && <StatusChip status={status} className="mt-3" />}
         </div>
         {next && (
           <Link href={`/listen?id=${material.id}&topic=${next.id}`} className="flex items-center gap-3 card p-4 hover:bg-paper">

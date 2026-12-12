@@ -101,8 +101,16 @@ export function buildPath(material: Material, progress: TopicProgress[], session
   return { units, current, completed, total: topicNodes.length };
 }
 
-/** Practice link for a node. */
-export function nodeHref(materialId: string, node: PathNode): string {
+export const readKey = (materialId: string, topicId: string) => `${materialId}:${topicId}`;
+
+/** A new topic is read (or listened to) before it is practised. */
+export function needsReading(materialId: string, node: PathNode, readTopics: string[] = []): boolean {
+  return node.type === "topic" && node.lessonsDone === 0 && node.progress.attempts === 0 && !readTopics.includes(readKey(materialId, node.topic.id));
+}
+
+/** Where a node leads: the reading step for a new topic, otherwise practice. */
+export function nodeHref(materialId: string, node: PathNode, readTopics?: string[]): string {
+  if (node.type === "topic" && needsReading(materialId, node, readTopics)) return `/listen?id=${materialId}&topic=${node.topic.id}`;
   if (node.type === "topic") return `/practice?id=${materialId}&mode=lesson&topic=${node.topic.id}`;
   if (node.type === "review") return `/practice?id=${materialId}&mode=review&topics=${node.topicIds.join(",")}`;
   return `/practice?id=${materialId}&mode=final`;
