@@ -495,6 +495,9 @@ function Frame({ material, progressValue, counter, children }: { material: Mater
   );
 }
 
+/** The topic title in the language on screen now, not the one used when the answer was marked. */
+const titleOf = (material: Material, change: Change) => material.topics.find((x) => x.id === change.topicId)?.title ?? change.title;
+
 function Feedback({ material, result, change, onNext, isLast }: { material: Material; result: Result; change: Change | null; onNext: () => void; isLast: boolean }) {
   const t = useT();
   const { grade } = result;
@@ -523,7 +526,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
         <div className={cx("flex items-center gap-3 rounded-2xl p-4 font-semibold animate-rise", change.to === "weak" ? "bg-cherry-soft" : "bg-leaf-soft")} role="status">
           {change.to === "weak" ? <IconTarget className="shrink-0 text-cherry-deep" /> : <IconCheckCircle className="shrink-0 text-leaf-deep" />}
           <span>
-            {t("“{0}” moved from {1} to {2}.", change.title, t(STATUS_LABEL[change.from]), t(STATUS_LABEL[change.to]))}
+            {t("“{0}” moved from {1} to {2}.", titleOf(material, change), t(STATUS_LABEL[change.from]), t(STATUS_LABEL[change.to]))}
             {change.to === "weak" ? t(" It's now on your weak list, and we'll bring it back tomorrow.") : ""}
           </span>
         </div>
@@ -722,7 +725,7 @@ function Summary({
           <ul className="space-y-2">
             {changes.map((c) => (
               <li key={c.topicId + c.to} className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{c.title}</span>
+                <span className="font-semibold">{titleOf(material, c)}</span>
                 <StatusChip status={c.from} /> <IconArrowRight size={16} /> <StatusChip status={c.to} />
               </li>
             ))}
