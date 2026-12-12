@@ -4,23 +4,51 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { extractPdf, imageFileToJpeg, MAX_PDF_BYTES, MAX_PDF_PAGES, renderPages } from "@/lib/pdf";
-import { saveMaterial, uid, useStore } from "@/lib/store";
+import { createMaterial, type Article } from "@/lib/library";
+import { STARTERS } from "@/lib/sample";
+import { useStore } from "@/lib/store";
 import { textToSections } from "@/lib/text";
-import type { CardColor, MaterialKind, Page } from "@/lib/types";
+import type { MaterialKind, Page } from "@/lib/types";
 import { getLanguage } from "@/lib/languages";
-import { Mascot } from "@/components/mascot";
+import { Mascot, type Pose } from "@/components/mascot";
+import { PageHeader } from "@/components/shell";
+import { TopicSearch } from "@/components/topic-search";
 import Image from "next/image";
-import { Button, Card, Segmented, cx } from "@/components/ui";
-import { IconAlert, IconCamera, IconCheckCircle, IconFile, IconGlobe, IconPaste, IconShield, IconUpload } from "@/components/icons";
+import { Button, Card, cx } from "@/components/ui";
+import { Art, type ArtName } from "@/components/art";
+import { IconAlert, IconCamera, IconCheckCircle, IconShield, IconSpark } from "@/components/icons";
 
 type Source = "pdf" | "text" | "web" | "photo";
-const COLORS: CardColor[] = ["orange", "sky", "leaf", "grape", "bubblegum", "sun"];
+
+const SOURCES: { value: Source; label: string; hint: string; art: ArtName; pose: Pose }[] = [
+  { value: "pdf", label: "PDF", hint: "Slides, handouts", art: "pdf", pose: "papers" },
+  { value: "photo", label: "Photo", hint: "Handwritten notes", art: "camera", pose: "detective" },
+  { value: "text", label: "Text", hint: "Paste anything", art: "notes", pose: "highlight" },
+  { value: "web", label: "Web", hint: "Article or topic", art: "globe", pose: "hero" },
+];
+
+/** Loads one of the bundled sample files, so anyone can test a source without their own material. */
+async function sampleFile(path: string, name: string, type: string) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error("The example could not be loaded. Please try again.");
+  return new File([await res.blob()], name, { type });
+}
+
+function ExampleButton({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sun px-5 font-bold text-ink transition hover:brightness-105 active:scale-95 disabled:opacity-50">
+      <IconSpark size={18} /> {children}
+    </button>
+  );
+}
 
 interface Draft {
   kind: MaterialKind;
   title: string;
   pages: Page[];
   scannedPages: number[];
+  source?: string;
+  subject?: string;
   totalPages?: number;
   doc?: unknown;
 }
@@ -34,6 +62,8 @@ export function AddView() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const active = SOURCES.find((x) => x.value === source)!;
 
   async function run<T>(label: string, fn: () => Promise<T>) {
     setBusy(true);
@@ -57,48 +87,51 @@ export function AddView() {
       return;
     }
     await run("Finding the topics in your material", async () => {
-      const r = await api.topics({ pages, language, hint: draft.title });
-      const id = uid("m_");
-      await saveMaterial({
-        id,
-        title: draft.title.trim() || r.data.title,
-        kind: draft.kind,
-        pages,
-        topics: r.data.topics.map((t, i) => ({ ...t, id: `t${i + 1}` })),
-        createdAt: Date.now(),
-        color: COLORS[count % COLORS.length],
-      });
-      router.push(`/material?id=${id}&new=1`);
+      const m = await createMaterial({ ...draft, pages, language, count });
+      router.push(`/material?id=${m.id}&new=1`);
     });
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-10">
-      <div className="mb-5 flex items-center gap-4 overflow-hidden rounded-2xl bg-sky-soft px-5 py-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-3xl leading-tight">Add your material</h1>
-          <p className="mt-1 text-ink-soft">Notes, slides, a chapter or an article. Understudy only uses what you add here.</p>
-        </div>
-        <Image src="/mascot/feature-upload.webp" alt="" width={150} height={150} className="hidden h-28 w-auto shrink-0 sm:block" />
+    <div className="mx-auto max-w-3xl px-5 py-5 sm:px-8 lg:py-10">
+      <div className="flex items-center justify-between gap-2">
+        <PageHeader title="Add your material" subtitle={draft ? "Check what we found, then make your map." : "Pick where it comes from. No material with you? Every option has an example."} />
+        <Mascot pose={busy ? "run" : draft ? "jump" : active.pose} size={168} priority className="max-sm:h-24! max-sm:w-24!" />
       </div>
 
       {!draft ? (
         <>
-          <Segmented<Source>
-            label="Material source"
-            value={source}
-            onChange={(v) => {
-              setSource(v);
-              setError(null);
-            }}
-            options={[
-              { value: "pdf", label: "PDF", icon: <IconFile size={18} /> },
-              { value: "text", label: "Text", icon: <IconPaste size={18} /> },
-              { value: "web", label: "Web", icon: <IconGlobe size={18} /> },
-              { value: "photo", label: "Photo", icon: <IconCamera size={18} /> },
-            ]}
-          />
-          <div className="mt-5">
+          <div role="radiogroup" aria-label="Material source" className="mt-2 grid grid-cols-4 gap-1 sm:gap-4">
+            {SOURCES.map((o) => {
+              const on = o.value === source;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={busy}
+                  onClick={() => {
+                    setSource(o.value);
+                    setError(null);
+                  }}
+                  className="group flex flex-col items-center gap-2 text-center"
+                >
+                  <span
+                    className={cx(
+                      "flex h-20 w-20 items-center justify-center rounded-full transition duration-200 group-hover:-translate-y-1 group-active:scale-90 sm:h-28 sm:w-28",
+                      on ? "bg-white shadow-[var(--shadow-lift)]" : "bg-white/45",
+                    )}
+                  >
+                    <Art name={o.art} size={80} className={cx("h-13 w-13 transition duration-200 sm:h-19 sm:w-19", on && "scale-110 -rotate-3")} />
+                  </span>
+                  <span className={cx("t-head rounded-full px-3 py-0.5 transition", on ? "bg-ink text-white" : "bg-white/80")}>{o.label}</span>
+                  <span className="t-foot hidden sm:block">{o.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div key={source} className="mt-6 animate-rise">
             {source === "pdf" && <PdfInput busy={busy} run={run} onDraft={setDraft} />}
             {source === "text" && <TextInput onDraft={setDraft} />}
             {source === "web" && <WebInput busy={busy} run={run} onDraft={setDraft} />}
@@ -119,7 +152,7 @@ export function AddView() {
 
       {status && (
         <Card className="mt-5 flex items-center gap-4" role="status">
-          <Mascot mood="think" size={64} className="animate-bob" />
+          <Mascot pose="think" size={76} />
           <div>
             <p className="font-display text-lg font-bold">{status}…</p>
             <p className="text-sm text-ink-soft">This usually takes a few seconds.</p>
@@ -133,10 +166,10 @@ export function AddView() {
         </div>
       )}
 
-      <p className="mt-8 flex items-start gap-2 text-sm text-ink-soft">
+      <p className="mt-6 flex items-start gap-2 rounded-2xl bg-white/85 px-4 py-3 text-sm text-ink-soft">
         <IconShield size={18} className="mt-0.5 shrink-0 text-leaf-deep" />
-        PDFs are read in your browser. Text is sent to the AI only to make topics, questions and feedback, and is
-        not stored on our server. You can delete any material at any time.
+        PDFs are read in your browser. Text is sent to the AI only to make topics, questions and feedback. Your
+        books are saved to your account, and you can delete any material at any time.
       </p>
     </div>
   );
@@ -194,14 +227,14 @@ function PdfInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraft:
           handle(e.dataTransfer.files[0]);
         }}
         className={cx(
-          "flex w-full flex-col items-center gap-3 rounded-[var(--radius-card)] border-[3px] border-dashed px-6 py-12 text-center transition",
-          drag ? "border-orange bg-orange-soft" : "border-line-strong bg-white hover:border-orange hover:bg-orange-soft/40",
+          "flex w-full flex-col items-center gap-3 rounded-card border-[3px] border-dashed px-6 py-10 text-center transition active:scale-[0.99]",
+          drag ? "scale-[1.02] border-brand bg-brand-soft" : "border-brand/40 bg-white/90 hover:border-brand hover:bg-white",
         )}
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-orange text-ink">
-          <IconUpload size={30} />
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-cherry-deep text-white">
+          <Art name="pdf" size={56} />
         </span>
-        <span className="font-display text-xl font-bold">{progress ?? "Drop a PDF here or choose a file"}</span>
+        <span className="t-title">{progress ?? "Drop a PDF here or choose a file"}</span>
         <span className="text-sm text-ink-soft">Up to {MAX_PDF_PAGES} pages and 20 MB. Scanned pages can be read with AI.</span>
       </button>
       <input
@@ -215,6 +248,20 @@ function PdfInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraft:
           e.target.value = "";
         }}
       />
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <ExampleButton
+          disabled={busy}
+          onClick={async () => {
+            const file = await run("Opening the example PDF", () => sampleFile("/sample/intro-to-machine-learning.pdf", "Introduction to Machine Learning.pdf", "application/pdf"));
+            await handle(file);
+          }}
+        >
+          Try a 29-slide example
+        </ExampleButton>
+        <a href="/sample/intro-to-machine-learning.pdf" download className="inline-flex min-h-11 items-center rounded-full bg-white/85 px-4 font-bold text-brand hover:bg-white">
+          Download it
+        </a>
+      </div>
     </div>
   );
 }
@@ -231,7 +278,7 @@ function TextInput({ onDraft }: { onDraft: (d: Draft) => void }) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="For example: Biology chapter 4, Photosynthesis"
-          className="h-12 w-full rounded-2xl bg-cream px-4 outline-none ring-orange focus:ring-2"
+          className="h-12 w-full field px-4"
         />
       </label>
       <label className="block">
@@ -241,9 +288,20 @@ function TextInput({ onDraft }: { onDraft: (d: Draft) => void }) {
           onChange={(e) => setText(e.target.value)}
           rows={12}
           placeholder="Paste your notes, a chapter, or lecture transcript here."
-          className="prose-read w-full rounded-2xl bg-cream p-4 leading-relaxed outline-none ring-orange focus:ring-2"
+          className="prose-read w-full field p-4 leading-relaxed"
         />
       </label>
+      {!text && (
+        <ExampleButton
+          onClick={() => {
+            const example = STARTERS.find((x) => x.subject === "Economics")!;
+            setTitle(example.title);
+            setText(example.pages.map((p) => p.text).join("\n\n"));
+          }}
+        >
+          Fill in example notes
+        </ExampleButton>
+      )}
       <div className="flex items-center justify-between gap-3">
         <span className={cx("text-sm font-semibold", words && words < 80 ? "text-cherry-deep" : "text-ink-soft")}>
           {words} words{words > 0 && words < 80 ? " · add a bit more for good questions" : ""}
@@ -261,51 +319,67 @@ function TextInput({ onDraft }: { onDraft: (d: Draft) => void }) {
 
 function WebInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraft: (d: Draft) => void }) {
   const [url, setUrl] = useState("");
+
+  function read(address: string, article?: Article) {
+    run("Reading the web page", async () => {
+      const r = await api.fetchUrl({ url: address });
+      onDraft({ kind: "web", title: article?.title ?? r.title, pages: r.pages, scannedPages: [], source: address, subject: article ? "Wikipedia" : undefined });
+    });
+  }
+
   return (
-    <Card className="space-y-4">
-      <label className="block">
-        <span className="mb-1 block font-bold">Web page address</span>
-        <input
-          type="url"
-          inputMode="url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://en.wikipedia.org/wiki/Photosynthesis"
-          className="h-12 w-full rounded-2xl bg-cream px-4 outline-none ring-orange focus:ring-2"
-        />
-      </label>
-      <p className="text-sm text-ink-soft">We keep only the article text. Pages behind a login can’t be read; paste their text instead.</p>
-      <div className="flex justify-end">
-        <Button
-          disabled={busy || !/^https?:\/\/.+\..+/.test(url.trim())}
-          onClick={() =>
-            run("Reading the web page", async () => {
-              const r = await api.fetchUrl({ url: url.trim() });
-              onDraft({ kind: "web", title: r.title, pages: r.pages, scannedPages: [] });
-            })
-          }
-        >
-          Read page
-        </Button>
+    <Card className="space-y-6">
+      <div>
+        <p className="t-head mb-2">Look up a topic</p>
+        <TopicSearch busy={busy} onPick={(a) => read(a.url, a)} />
       </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          read(url.trim());
+        }}
+      >
+        <label className="block">
+          <span className="t-head mb-2 block">Or paste a link</span>
+          <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://en.wikipedia.org/wiki/Photosynthesis" className="field h-12 w-full px-4" />
+        </label>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <ExampleButton disabled={busy} onClick={() => setUrl("https://en.wikipedia.org/wiki/Photosynthesis")}>
+            Use an example link
+          </ExampleButton>
+          <Button type="submit" disabled={busy || !/^https?:\/\/.+\..+/.test(url.trim())}>
+            Read page
+          </Button>
+        </div>
+      </form>
+      <p className="text-sm text-ink-soft">We keep only the article text. Pages behind a login can’t be read, so paste their text instead.</p>
     </Card>
   );
 }
 
 function PhotoInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraft: (d: Draft) => void }) {
   const input = useRef<HTMLInputElement>(null);
+
+  async function read(files: File[], title = "Photographed notes") {
+    await run(`Reading ${files.length} ${files.length === 1 ? "photo" : "photos"} with AI`, async () => {
+      const images = await Promise.all(files.map(async (f) => ({ data: await imageFileToJpeg(f), mediaType: "image/jpeg" })));
+      const r = await api.ocr({ images });
+      onDraft({ kind: "photo", title, pages: r.data.map((text, i) => ({ n: i + 1, text })), scannedPages: [] });
+    });
+  }
+
   return (
     <div>
       <button
         type="button"
         disabled={busy}
         onClick={() => input.current?.click()}
-        className="flex w-full flex-col items-center gap-3 rounded-[var(--radius-card)] border-[3px] border-dashed border-line-strong bg-white px-6 py-12 text-center transition hover:border-sky hover:bg-sky-soft/40"
+        className="flex w-full flex-col items-center gap-3 rounded-card border-[3px] border-dashed border-brand/40 bg-white/90 px-6 py-10 text-center transition hover:border-brand hover:bg-white active:scale-[0.99]"
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky text-ink">
-          <IconCamera size={30} />
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white">
+          <Art name="camera" size={56} />
         </span>
-        <span className="font-display text-xl font-bold">Take or choose photos</span>
+        <span className="t-title">Take or choose photos</span>
         <span className="text-sm text-ink-soft">Printed pages, a whiteboard or handwritten notes. Up to 10 photos.</span>
       </button>
       <input
@@ -319,14 +393,24 @@ function PhotoInput({ busy, run, onDraft }: { busy: boolean; run: Runner; onDraf
           const files = Array.from(e.target.files ?? []).slice(0, 10);
           e.target.value = "";
           if (!files.length) return;
-          run(`Reading ${files.length} ${files.length === 1 ? "photo" : "photos"} with AI`, async () => {
-            const images = await Promise.all(files.map(async (f) => ({ data: await imageFileToJpeg(f), mediaType: "image/jpeg" })));
-            const r = await api.ocr({ images });
-            const pages = r.data.map((text, i) => ({ n: i + 1, text }));
-            onDraft({ kind: "photo", title: "Photographed notes", pages, scannedPages: [] });
-          });
+          read(files);
         }}
       />
+      <div className="mt-5 flex items-center gap-5">
+        <Image src="/sample/handwritten-notes.jpg" alt="Example photo: one page of handwritten notes about the water cycle" width={108} height={144} className="-rotate-3 rounded-lg border-4 border-white shadow-[var(--shadow-lift)] transition hover:rotate-0 hover:scale-105" />
+        <div className="flex flex-col items-start gap-2">
+          <p className="rounded-full bg-white/85 px-4 py-1 font-bold">No photo with you?</p>
+          <ExampleButton
+            disabled={busy}
+            onClick={async () => {
+              const file = await run("Opening the example photo", () => sampleFile("/sample/handwritten-notes.jpg", "water-cycle.jpg", "image/jpeg"));
+              if (file) await read([file], "The Water Cycle");
+            }}
+          >
+            Read this example
+          </ExampleButton>
+        </div>
+      </div>
     </div>
   );
 }
@@ -361,7 +445,7 @@ function DraftReview({
           <input
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            className="h-12 w-full rounded-2xl bg-cream px-4 font-semibold outline-none ring-orange focus:ring-2"
+            className="h-12 w-full field px-4 font-semibold"
           />
         </label>
         <div className="flex flex-wrap gap-2 text-sm font-bold">
@@ -404,7 +488,7 @@ function DraftReview({
           </div>
         )}
 
-        <details className="rounded-2xl bg-cream p-4">
+        <details className="rounded-2xl bg-paper p-4">
           <summary className="cursor-pointer font-bold">Preview the text we found</summary>
           <div className="mt-3 max-h-72 space-y-3 overflow-y-auto text-sm">
             {draft.pages.slice(0, 8).map((p) => (
@@ -424,7 +508,7 @@ function DraftReview({
           Choose something else
         </Button>
         <Button onClick={onConfirm} disabled={busy || textPages === 0}>
-          Make my topics in {language}
+          Make my map in {language}
         </Button>
       </div>
     </div>
