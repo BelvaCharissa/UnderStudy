@@ -54,6 +54,7 @@ export async function makeTopics(input: {
   const last = input.pages.at(-1)?.n ?? 1;
   const { data, model } = await runObject({
     schema: TopicsSchema,
+    fast: true,
     system:
       "You organise a learner's own study material into study topics. Use only the material provided. Never add topics that the material does not cover.",
     prompt: `Split this study material into between 3 and 10 topics a learner can practise separately (fewer for short material).
@@ -255,7 +256,7 @@ function gradeFrom(data: z.infer<typeof GradeSchema>, input: GradeInput): Grade 
 
 export async function gradeAnswer(input: GradeInput): Promise<EngineResult<Grade>> {
   if (!aiEnabled || input.answer.trim().length === 0) return { data: mock.grade(input), demo: !aiEnabled };
-  const { data, model } = await runObject({ schema: GradeSchema, temperature: 0.1, system: MARKER, prompt: gradePrompt(input) });
+  const { data, model } = await runObject({ schema: GradeSchema, fast: true, temperature: 0.1, system: MARKER, prompt: gradePrompt(input) });
   return { data: gradeFrom(data, input), demo: false, model };
 }
 

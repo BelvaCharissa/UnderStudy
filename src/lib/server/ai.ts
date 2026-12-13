@@ -35,14 +35,16 @@ export class AiUnavailableError extends Error {}
 /** Start a second model if the first has not answered by then (Gemini latency varies a lot). */
 const HEDGE_AFTER_MS = Number(process.env.AI_HEDGE_MS ?? 2_000);
 
-/** Models that hit a quota limit are skipped for a while instead of slowing every request down. */
+/** Models that hit a quota limit or are overloaded are skipped for a while instead of slowing every request down. */
 const cooling = new Map<string, number>();
 const DAY_LIMIT_COOL_MS = 30 * 60_000;
 const MINUTE_LIMIT_COOL_MS = 45_000;
+const OVERLOAD_COOL_MS = 60_000;
 
-/** How long to skip a model after this error: long for a daily limit, short for a per-minute one, 0 for anything else. */
+/** How long to skip a model after this error: long for a daily limit, short for a per-minute one or an overload, 0 for anything else. */
 function coolingTime(err: unknown) {
   const text = `${err instanceof Error ? err.message : err} ${APICallError.isInstance(err) ? err.responseBody : ""}`;
+  if (/high demand|overloaded|UNAVAILABLE/i.test(text)) return OVERLOAD_COOL_MS;
   if (!/quota|RESOURCE_EXHAUSTED/i.test(text)) return 0;
   return /per ?day/i.test(text) ? DAY_LIMIT_COOL_MS : MINUTE_LIMIT_COOL_MS;
 }
@@ -55,7 +57,7 @@ export async function runObject<T>(opts: {
   temperature?: number;
   timeoutMs?: number;
   reasoning?: "none" | "low" | "medium" | "high";
-  /** Try the quick Lite models first. Only marking and splitting a whole document start with a bigger model. */
+  /** Try the quick Lite models first. Only a second look at a mark starts with a bigger model. */
   fast?: boolean;
 }): Promise<{ data: T; model: string }> {
   const all = google ? GOOGLE_MODELS : GATEWAY_MODELS;
