@@ -53,6 +53,10 @@ Most AI tutors explain and the learner listens. In **Teach Studdy** the roles ar
 
 <img src="docs/screenshots/teach.webp" alt="Teach Studdy: the wrong line is caught and the learner explains the right version">
 
+### Twist test: does it still work when things change?
+
+Studdy asks about one idea twice: in a situation like the ones in your material, and in one you have never seen. You get both scores side by side, and the gap shows whether you understood the idea or only remember the example.
+
 ## Screenshots
 
 All answers, marks and quotes in these pictures came from the running app with Gemini.
@@ -106,7 +110,7 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 |---|---|
 | Upload or paste material, processed into topics | PDF (up to 50 pages / 20 MB, read in the browser), pasted text, a web page, photos, or a Wikipedia article found by topic. The AI splits it into topics with page ranges, shown as levels on a map. |
 | Questions that test understanding | Why, what if, explain in your own words, spot the mistake, and apply it. |
-| Free-text marking with a score and a reference | Score, what was right, what was missing, and a quote with its page that is checked against the text. |
+| Free-text marking with a score and a reference | Score, what was right, what was missing and what was mixed up, each point with a quote and page that is checked against the text. |
 | Weak-topics view and practice | Updates after every answer. **Practise weak topics** asks only about those. |
 | Honest "not covered" answer | The tutor answers only with a quote it can prove; otherwise it says the material doesn't cover it. |
 | Choice of language | English, Hindi and Bahasa Indonesia, switchable at any time. The whole interface changes, including book titles, dates and notifications. |
@@ -118,8 +122,18 @@ Open the [live app](https://understudy-azure-seven.vercel.app) and choose **Try 
 - **Scans and handwriting:** photos and scanned PDF pages are transcribed with Gemini vision.
 - **Spaced repetition:** weak topics return after 1, 3 and 7 days.
 
+### After you answer
+
+- **Explain it another way:** every missed point can be explained again, each time from a different side: step by step, with an everyday comparison, from your own answer, or as a short conversation.
+- **Mixed up:** when an answer contradicts the material, you see what you said next to what the material says.
+- **"I don't agree with this mark":** say why, and the same answer is read again with your reason next to it. A second look never lowers a mark.
+- **Swap a question** that is unclear.
+- **Progress and report:** scores over time, the reason behind every topic's status, recent mix-ups, and a study report to download.
+
 ### Guardrails
 
+- **"Mixed up" needs proof.** That box only appears with a real line from the material, and such an answer gets 75 at most.
+- **Strong is earned.** It takes good answers to two different questions. Doing well before a review is due doesn't push the review away.
 - **Never marked wrong with outside facts.** Claims the material doesn't discuss go into a separate "not counted" list and don't lower the score. Code checks that list against the text, because the model sometimes misses a passage.
 - **Every answer shows its source.** Open the quote to see it highlighted on its page.
 - **You can delete your material.** Delete one book, or everything, from Settings.
@@ -156,7 +170,10 @@ Every call goes through a stateless route in `src/app/api`, using the **Vercel A
 | `/api/topics` | Split material into topics | Text is sent with page markers |
 | `/api/questions` | Write a question with a reference answer, rubric and quote | Uses the pages of that topic and avoids earlier questions |
 | `/api/grade` | Mark a typed or spoken answer | Each rubric point is judged; code works out the score |
-| `/api/ask` | Answer a question, or say it isn't covered | Whole material, or BM25 retrieval when it is very long; needs a verified quote |
+| `/api/second-look` | Mark an answer again with the learner's reason | Marks the answer, not the reason; the same quote checks |
+| `/api/retell` | Explain a missed point in another way | Carries a quote from the material |
+| `/api/twist` | Write a familiar and a new situation for one idea | Both answers rest on a quote from the material |
+| `/api/ask` | Answer a question, or say it isn't covered | Whole material; when it is very long, BM25 retrieval with search words in the material's language. Needs a verified quote |
 | `/api/teach` | Write an explanation with one planted mistake | The correction carries a quote from the material |
 | `/api/call` | Lead a spoken exam: judge the last answer, find the gap, ask the next question, then write the report | Uses only the topic's pages; the report carries a checked quote |
 | `/api/explain` | Write the spoken explanation | Every part points to a page |
@@ -168,6 +185,7 @@ Every call goes through a stateless route in `src/app/api`, using the **Vercel A
 - **Made-up quotes:** the server looks for every quote in the material (`verifyQuote` in `src/lib/text.ts`). Only quotes it finds are shown as checked. An "answer" from the tutor without one becomes "not covered".
 - **Uneven marking:** the model says yes, partly or no for each rubric point, and code turns that into the score.
 - **Slow or failing model:** if the first model hasn't answered in 4 seconds, a second one starts and the first good answer wins. Eight Gemini models are tried in order, and a model over its quota is skipped for a while.
+- **No AI at all:** topics are made by page, earlier questions come back, you tick the key points to mark yourself, and **Ask Studdy** shows the closest passages.
 - **No API key:** the app runs in a clearly labelled demo mode, so it can still be explored.
 
 ## Architecture
