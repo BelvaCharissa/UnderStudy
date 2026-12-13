@@ -9,6 +9,11 @@ export function pickTopic(material: Material, progress: TopicProgress[], id: str
   return find(id) ?? find(weakest?.topicId) ?? material.topics[0];
 }
 
+/** The pages of the topic with this id. */
+export function pickPages(material: Material, topicId: string): Page[] {
+  return topicPages(material, material.topics.find((x) => x.id === topicId) ?? material.topics[0]);
+}
+
 /** The pages a topic is about, so only the needed text is sent to the AI. */
 export function topicPages(material: Material, topic: Topic): Page[] {
   const pages = material.pages.filter((p) => p.n >= topic.pageStart && p.n <= topic.pageEnd && p.text.trim());

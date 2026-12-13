@@ -4,30 +4,9 @@
  * can be explored without an API key. It never pretends to be the real tutor.
  */
 import { bm25, chunkPages, contentTokens, splitSentences, verifyQuote } from "../text";
-import type { CallReply, Citation, Difficulty, Grade, Page, QuestionType, Topic, TutorReply, Slip } from "../types";
+import type { CallReply, Citation, Difficulty, Grade, Page, QuestionType, TutorReply, Slip } from "../types";
 
 export const OCR_PLACEHOLDER = "[Demo mode: add an AI key to read photos and scans.]";
-
-function firstLine(text: string): string {
-  const line = text.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "Section";
-  return line.length > 48 ? line.slice(0, 45).trimEnd() + "…" : line;
-}
-
-export function topics(pages: Page[]): { title: string; topics: Omit<Topic, "id">[] } {
-  const per = Math.max(1, Math.ceil(pages.length / Math.min(6, Math.max(1, Math.ceil(pages.length / 3)))));
-  const out: Omit<Topic, "id">[] = [];
-  for (let i = 0; i < pages.length; i += per) {
-    const group = pages.slice(i, i + per);
-    const sents = splitSentences(group.map((g) => g.text).join(" "));
-    out.push({
-      title: firstLine(group[0].text),
-      summary: sents.slice(0, 2).join(" ").slice(0, 220),
-      pageStart: group[0].n,
-      pageEnd: group.at(-1)!.n,
-    });
-  }
-  return { title: firstLine(pages[0]?.text ?? "My material"), topics: out };
-}
 
 const TEMPLATES: Record<QuestionType, (s: string) => string> = {
   why: (s) => `Why does the material say: "${s}"?`,

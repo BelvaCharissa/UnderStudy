@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useMaterial } from "@/lib/hooks";
 import { useStore } from "@/lib/store";
-import type { TutorReply } from "@/lib/types";
+import type { Citation, TutorReply } from "@/lib/types";
 import { useDictation, speak } from "@/lib/speech";
 import { Loading } from "@/components/shell";
 import { Mascot } from "@/components/mascot";
@@ -14,8 +14,9 @@ import { QuoteCard } from "@/components/source";
 import { Button, LinkButton, cx } from "@/components/ui";
 import { IconAlert, IconArrowLeft, IconArrowRight, IconMic, IconSpeaker } from "@/components/icons";
 import { useT } from "@/lib/i18n";
+import { bm25, chunkPages } from "@/lib/text";
 
-type Msg = { role: "user"; text: string } | { role: "tutor"; reply: TutorReply } | { role: "error"; text: string };
+type Msg = { role: "user"; text: string } | { role: "tutor"; reply: TutorReply } | { role: "error"; text: string; passages: Citation[] };
 
 export function AskView() {
   const t = useT();
@@ -56,7 +57,11 @@ export function AskView() {
       setMsgs((m) => [...m, { role: "tutor", reply: r.data }]);
       if (readAloud) speak(r.data.answer, language);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "error", text: e instanceof ApiError ? t(e.message) : t("Something went wrong.") }]);
+      // Without the AI the learner still gets the passages that match best.
+      const passages = bm25(question, chunkPages(material.pages, 350), 2)
+        .filter((h) => h.score > 0)
+        .map((h) => ({ page: h.chunk.page, quote: h.chunk.text, verified: true }));
+      setMsgs((m) => [...m, { role: "error", passages, text: e instanceof ApiError ? t(e.message) : t("Something went wrong.") }]);
     } finally {
       setBusy(false);
     }
@@ -92,8 +97,16 @@ export function AskView() {
               <p className="max-w-[85%] rounded-3xl rounded-br-lg bg-brand px-5 py-3 text-white font-semibold">{m.text}</p>
             </div>
           ) : m.role === "error" ? (
-            <div key={i} role="alert" className="flex items-start gap-2 rounded-2xl bg-cherry-soft p-4 font-semibold">
-              <IconAlert className="shrink-0 text-cherry-deep" /> {m.text}
+            <div key={i} className="max-w-[95%] space-y-3">
+              <div role="alert" className="flex items-start gap-2 rounded-2xl bg-cherry-soft p-4 font-semibold">
+                <IconAlert className="shrink-0 text-cherry-deep" />
+                <span>
+                  {m.text} {m.passages.length > 0 && t("Until then, these passages match your question best:")}
+                </span>
+              </div>
+              {m.passages.map((c, j) => (
+                <QuoteCard key={j} citation={c} material={material} label={t("Closest passage")} />
+              ))}
             </div>
           ) : m.reply.covered ? (
             <div key={i} className="max-w-[95%] space-y-3 rounded-3xl rounded-bl-lg bg-white p-5 shadow-[var(--shadow-soft)] animate-rise">

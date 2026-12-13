@@ -1,4 +1,5 @@
-import { api } from "./api";
+import { api, aiMissing } from "./api";
+import { topicsByPage } from "./backup";
 import { saveMaterial, uid } from "./store";
 import type { CardColor, Material, MaterialKind, Page } from "./types";
 
@@ -15,14 +16,21 @@ export async function createMaterial(input: {
   subject?: string;
 }): Promise<Material> {
   const pages = input.pages.filter((p) => p.text.trim().length > 0);
-  const r = await api.topics({ pages, language: input.language, hint: input.title });
+  const found = await api
+    .topics({ pages, language: input.language, hint: input.title })
+    .then((r) => r.data)
+    .catch((e) => {
+      // The AI is busy: the material still opens, with its topics by page.
+      if (!aiMissing(e) || !pages.length) throw e;
+      return topicsByPage(pages);
+    });
   const material: Material = {
     id: uid("m_"),
-    title: input.title.trim() || r.data.title,
+    title: input.title.trim() || found.title,
     kind: input.kind,
     source: input.source,
     pages,
-    topics: r.data.topics.map((t, i) => ({ ...t, id: `t${i + 1}` })),
+    topics: found.topics.map((t, i) => ({ ...t, id: `t${i + 1}` })),
     createdAt: Date.now(),
     color: COLORS[input.count % COLORS.length],
     subject: input.subject,

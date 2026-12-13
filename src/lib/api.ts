@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiEnvelope, CallLine, CallReply, Citation, Difficulty, Grade, Page, QuestionType, Slip, Topic, TutorReply } from "./types";
+import type { AiEnvelope, CallLine, CallReply, Citation, Difficulty, Grade, Page, QuestionType, Retelling, Slip, Topic, TutorReply, Twist } from "./types";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
@@ -26,6 +26,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 type CallBody = { topic: { title: string; summary: string }; pages: Page[]; language: string; name: string; lines: CallLine[] };
 
+/** The AI is busy or out of reach. A log-in or input problem is something else. */
+export const aiMissing = (e: unknown) => e instanceof ApiError && (e.status === 0 || e.status === 429 || e.status >= 500);
+
 export const api = {
   topics: (b: { pages: Page[]; language: string; hint?: string }) =>
     post<AiEnvelope<{ title: string; topics: Omit<Topic, "id">[] }>>("/api/topics", b),
@@ -47,6 +50,16 @@ export const api = {
     pages: Page[];
     language: string;
   }) => post<AiEnvelope<Grade>>("/api/grade", b),
+  secondLook: (b: {
+    question: { prompt: string; type: QuestionType; referenceAnswer: string; rubric: string[] };
+    answer: string;
+    reason: string;
+    pages: Page[];
+    language: string;
+  }) => post<AiEnvelope<{ grade: Grade; note: string }>>("/api/second-look", b),
+  retell: (b: { question: string; point: string; answer: string; seen: string[]; pages: Page[]; language: string }) =>
+    post<AiEnvelope<Retelling>>("/api/retell", b),
+  twist: (b: { topic: { title: string; summary: string }; pages: Page[]; language: string; avoid: string[] }) => post<AiEnvelope<Twist>>("/api/twist", b),
   ask: (b: {
     question: string;
     pages: Page[];

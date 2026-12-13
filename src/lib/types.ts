@@ -65,13 +65,28 @@ export interface Question {
   citation: Citation;
 }
 
+/** Something the learner said that the material contradicts, with the line that proves it. */
+export interface MixUp {
+  said: string;
+  material: string;
+  citation: Citation;
+}
+
 export interface Grade {
   score: number;
   right: string[];
   missing: string[];
+  /** the line of the material behind each point, in the same order; null when no line could be checked */
+  proof?: { right: (Citation | null)[]; missing: (Citation | null)[] };
+  /** absent on answers marked before mix-ups were listed separately */
+  mixedUp?: MixUp[];
   notCovered: string[];
   explanation: string;
   citation: Citation;
+  /** set when the learner asked for a second look at the mark */
+  secondLook?: { from: number; note: string };
+  /** the learner ticked the key points because the AI was not available */
+  selfMarked?: boolean;
 }
 
 export interface AnswerRecord {
@@ -120,6 +135,18 @@ export interface Slip {
   wrongLine: number;
   correction: string;
   citation: Citation;
+}
+
+/** A missed idea, explained again in a different way. */
+export interface Retelling {
+  text: string;
+  citation: Citation;
+}
+
+/** One idea asked twice: in a setting the learner knows from the material, and in a new one. */
+export interface Twist {
+  idea: string;
+  cases: { prompt: string; referenceAnswer: string; rubric: string[]; citation: Citation }[];
 }
 
 export interface TutorReply {

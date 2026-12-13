@@ -191,6 +191,11 @@ export async function addAnswer(a: AnswerRecord) {
   write("answers", [...state.answers, a]);
 }
 
+/** Replaces the mark of a saved answer, after a second look. */
+export async function updateGrade(id: string, grade: AnswerRecord["grade"]) {
+  write("answers", state.answers.map((a) => (a.id === id ? { ...a, grade } : a)));
+}
+
 export async function addSession(s: SessionRecord) {
   write("sessions", [...state.sessions, s]);
 }

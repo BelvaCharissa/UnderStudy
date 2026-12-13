@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { aiMissing, api, ApiError } from "@/lib/api";
 import { useMaterial, useProgress } from "@/lib/hooks";
-import { addAnswer, addSession, getState, rememberQuestions, uid, useStore } from "@/lib/store";
+import { addAnswer, addSession, getState, rememberQuestions, uid, updateGrade, useStore } from "@/lib/store";
+import { earlierQuestion, gradeFromTicks } from "@/lib/backup";
 import { levelInfo, SESSION_BONUS, totalXp, xpForAnswer } from "@/lib/gamification";
 import { LESSONS_PER_TOPIC, lessonsDone, QUESTIONS_PER_LESSON } from "@/lib/path";
 import type { SessionRecord } from "@/lib/types";
@@ -16,6 +17,7 @@ import { getLanguage } from "@/lib/languages";
 import { LanguagePicker, Loading } from "@/components/shell";
 import { Mascot } from "@/components/mascot";
 import { QuoteCard } from "@/components/source";
+import { MissedPoint, MixUps, QuoteLine, SecondLook, SelfMark } from "@/components/feedback";
 import { Button, Card, LinkButton, ProgressBar, ScoreRing, StatusChip, cx } from "@/components/ui";
 import {
   IconAlert,
@@ -33,9 +35,13 @@ import { playSound } from "@/lib/sound";
 import { useT } from "@/lib/i18n";
 
 type Mode = "all" | "weak" | "topic" | "due" | "lesson" | "review" | "final";
-type Phase = "loading" | "answer" | "grading" | "feedback" | "done" | "error" | "empty";
+type Phase = "loading" | "answer" | "grading" | "self" | "feedback" | "done" | "error" | "empty";
 
 interface Result {
+  /** id of the saved answer */
+  id: string;
+  /** the topic's status before this answer */
+  from: TopicStatus;
   question: Question;
   answer: string;
   grade: Grade;
@@ -122,6 +128,9 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
   const [changes, setChanges] = useState<Change[]>([]);
   const [lastChange, setLastChange] = useState<Change | null>(null);
   const [demo, setDemo] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const used = useRef(new Set<string>());
   const inflight = useRef(new Map<number, Promise<void>>());
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const dict = useDictation(language, (t) => setAnswer((v) => (v ? v + " " : "") + t));
@@ -152,7 +161,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
           difficulty,
           count: 1,
           types: [type],
-          avoid: previous,
+          avoid: previous.slice(-12).map((x) => x.slice(0, 600)),
         })
         .then(async (r) => {
           const q = r.data[0];
@@ -160,6 +169,18 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
           const question: Question = { ...q, id: uid("q_"), materialId: material.id, topicId: tid, difficulty, language: lang };
           if (r.demo) setDemo(true);
           await rememberQuestions([question]);
+          return question;
+        })
+        .catch((e) => {
+          // The AI is busy or the learner is offline: ask an earlier question on this topic again.
+          const now = getState();
+          const again = earlierQuestion(now.questions, now.answers, material.id, tid, used.current);
+          if (!again) throw e;
+          setNotice(t("Studdy is busy right now, so some questions are ones you have seen before."));
+          return again;
+        })
+        .then((question) => {
+          used.current.add(question.id);
           setQuestions((qs) => {
             const next = [...qs];
             next[i] = question;
@@ -201,6 +222,23 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
 
   const current = questions[index];
 
+  /** Replace a question that is unclear or wrong. The old one stays if a new one can't be written. */
+  async function swap() {
+    if (swapping || phase !== "answer") return;
+    setSwapping(true);
+    setError(null);
+    stopSpeaking();
+    inflight.current.delete(index);
+    try {
+      await fetchSlot(index);
+      setAnswer("");
+    } catch (e) {
+      setError(e instanceof ApiError ? t(e.message) : t("We couldn't load the next question."));
+    } finally {
+      setSwapping(false);
+    }
+  }
+
   // Read the question aloud when it appears, if the learner turned that on.
   useEffect(() => {
     if (phase === "answer" && current && readAloud) speak(current.prompt, current.language);
@@ -220,7 +258,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         const last = results[results.length - 1];
         const showingFeedback = phase === "feedback" && last?.question.id === current.id;
         const texts = [current.prompt, current.referenceAnswer, ...current.rubric];
-        const fb = showingFeedback ? [last.grade.explanation, ...last.grade.right, ...last.grade.missing, ...last.grade.notCovered] : [];
+        const fb = showingFeedback ? [last.grade.explanation, ...last.grade.right, ...last.grade.missing, ...last.grade.notCovered, ...(last.grade.mixedUp ?? []).flatMap((m) => [m.said, m.material]), ...(last.grade.secondLook ? [last.grade.secondLook.note] : [])] : [];
         const r = await api.translate({ texts: [...texts, ...fb], language });
         if (cancelled) return;
         const out = r.data;
@@ -237,7 +275,18 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
           const g = last.grade;
           const take = (n: number) => out.slice(k, (k += n));
           const explanation = take(1)[0];
-          const grade: Grade = { ...g, explanation, right: take(g.right.length), missing: take(g.missing.length), notCovered: take(g.notCovered.length) };
+          const grade: Grade = {
+            ...g,
+            explanation,
+            right: take(g.right.length),
+            missing: take(g.missing.length),
+            notCovered: take(g.notCovered.length),
+            mixedUp: g.mixedUp?.map((m) => {
+              const [said, material] = take(2);
+              return { ...m, said, material };
+            }),
+            secondLook: g.secondLook && { ...g.secondLook, note: take(1)[0] },
+          };
           setResults((rs) => rs.map((x, j) => (j === rs.length - 1 ? { ...x, question: q, grade } : x)));
         }
       } catch {
@@ -252,14 +301,56 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language, current?.id, current?.language]);
 
+  /** Notes a topic that moved, e.g. from Learning to Weak, and keeps one line per topic for the summary. */
+  function noteChange(topicId: string, from: TopicStatus, to: TopicStatus) {
+    const c: Change = { topicId, title: topicOf(topicId).title, from, to };
+    setLastChange(from === to ? null : c);
+    setChanges((cs) => {
+      const merged = { ...c, from: cs.find((x) => x.topicId === topicId)?.from ?? from };
+      const rest = cs.filter((x) => x.topicId !== topicId);
+      return merged.from === merged.to ? rest : [...rest, merged];
+    });
+  }
+
+  const statusNow = (topicId: string) => computeProgress(material.id, [topicId], getState().answers)[0].status;
+
+  /** Saves a marked answer and shows the feedback. */
+  async function finish(question: Question, text: string, grade: Grade, skipped: boolean) {
+    const id = uid("a_");
+    const from = statusNow(question.topicId);
+    await addAnswer({ id, materialId: material.id, topicId: question.topicId, questionId: question.id, question: question.prompt, type: question.type, answer: text, grade, at: Date.now() });
+    noteChange(question.topicId, from, statusNow(question.topicId));
+    setResults((rs) => [...rs, { id, from, question, answer: text, grade, skipped }]);
+    setError(null);
+    setPhase("feedback");
+    // Prefetch the next question now, with difficulty based on the updated mastery.
+    fetchSlot(index + 1).catch(() => {});
+  }
+
+  /** Mark the same answer again with the learner's reason. The new mark only counts when it is higher. */
+  async function secondLook(result: Result, reason: string) {
+    const { question, answer: text, grade: first } = result;
+    const r = await api.secondLook({
+      question: { prompt: question.prompt, type: question.type, referenceAnswer: question.referenceAnswer, rubric: question.rubric },
+      answer: text,
+      reason,
+      pages: material.pages.filter((p) => p.text.trim()),
+      language: question.language,
+    });
+    const better = r.data.grade.score > first.score;
+    const grade: Grade = { ...(better ? r.data.grade : first), secondLook: { from: first.score, note: r.data.note } };
+    await updateGrade(result.id, grade);
+    if (better) noteChange(question.topicId, result.from, statusNow(question.topicId));
+    setResults((rs) => rs.map((x) => (x.id === result.id ? { ...x, grade } : x)));
+  }
+
   async function submit(skipped = false) {
-    if (!current || phase !== "answer") return;
+    if (!current || swapping || (phase !== "answer" && phase !== "self")) return;
     dict.stop();
     stopSpeaking();
     const text = skipped ? "" : answer.trim();
     if (!skipped && text.length < 3) return;
     setPhase("grading");
-    const before = computeProgress(material.id, [current.topicId], getState().answers)[0];
     let grade: Grade;
     if (skipped) {
       grade = {
@@ -284,38 +375,12 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
         if (r.demo) setDemo(true);
       } catch (e) {
         setError(e instanceof ApiError ? t(e.message) : t("We couldn't mark your answer."));
-        setPhase("answer");
+        // Busy or offline: let the learner mark it. Anything else (such as a log-in problem) is shown as it is.
+        setPhase(aiMissing(e) && current.rubric.length ? "self" : "answer");
         return;
       }
     }
-    await addAnswer({
-      id: uid("a_"),
-      materialId: material.id,
-      topicId: current.topicId,
-      questionId: current.id,
-      question: current.prompt,
-      type: current.type,
-      answer: text,
-      grade,
-      at: Date.now(),
-    });
-    const after = computeProgress(material.id, [current.topicId], getState().answers)[0];
-    if (after.status !== before.status) {
-      const c: Change = { topicId: current.topicId, title: topicOf(current.topicId).title, from: before.status, to: after.status };
-      setChanges((cs) => {
-        // One line per topic: where it started this session and where it is now.
-        const prev = cs.find((x) => x.topicId === c.topicId);
-        const merged = { ...c, from: prev ? prev.from : c.from };
-        const rest = cs.filter((x) => x.topicId !== c.topicId);
-        return merged.from === merged.to ? rest : [...rest, merged];
-      });
-      setLastChange(c);
-    } else setLastChange(null);
-    setResults((rs) => [...rs, { question: current, answer: text, grade, skipped }]);
-    setError(null);
-    setPhase("feedback");
-    // Prefetch the next question now, with difficulty based on the updated mastery.
-    fetchSlot(index + 1).catch(() => {});
+    await finish(current, text, grade, skipped);
   }
 
   function next() {
@@ -372,6 +437,12 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
             </p>
           )}
 
+          {notice && (
+            <p role="status" className="mb-4 rounded-2xl bg-sun-soft px-4 py-2 text-sm font-semibold">
+              {notice}
+            </p>
+          )}
+
           {(phase === "loading" || !current) && phase !== "error" && (
             <Card className="flex flex-col items-center gap-3 py-14 text-center" role="status">
               <Mascot cycle={["think", "run"]} size={170} />
@@ -390,7 +461,7 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
             </Card>
           )}
 
-          {current && (phase === "answer" || phase === "grading" || showFeedback) && (
+          {current && (phase === "answer" || phase === "grading" || phase === "self" || showFeedback) && (
             <div className="space-y-4 animate-rise" key={current.id}>
               <Card className="p-6">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -411,9 +482,20 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                     <IconSpeaker size={20} />
                   </button>
                 </div>
+                {phase === "answer" && !demo && (
+                  <button
+                    onClick={swap}
+                    disabled={swapping}
+                    className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ink/5 px-4 text-sm font-bold text-ink-soft transition hover:bg-ink/10 hover:text-ink disabled:opacity-60"
+                  >
+                    <IconRefresh size={16} className={swapping ? "animate-spin" : undefined} /> {swapping ? t("Writing another question…") : t("Not a good question? Swap it")}
+                  </button>
+                )}
               </Card>
 
-              {!showFeedback ? (
+              {phase === "self" ? (
+                <SelfMark question={current} answer={answer.trim()} material={material} onSave={(ticked) => finish(current, answer.trim(), gradeFromTicks(current, ticked), false)} onRetry={() => submit()} />
+              ) : !showFeedback ? (
                 <Card className="p-4 sm:p-5">
                   <label htmlFor="answer" className="mb-2 block font-bold">
                     {t("Your answer, in your own words")}
@@ -449,16 +531,16 @@ function Session({ material, mode, topicParam, topicList }: { material: Material
                         <IconMic size={20} /> {dict.listening ? t("Stop") : t("Speak")}
                       </Button>
                     )}
-                    <Button tone="ghost" onClick={() => submit(true)} disabled={phase === "grading"}>
+                    <Button tone="ghost" onClick={() => submit(true)} disabled={phase === "grading" || swapping}>
                       <IconSkip size={18} />{" "}{t("I don’t know")}
                     </Button>
-                    <Button className="ml-auto" tone="leaf" onClick={() => submit()} disabled={phase === "grading" || answer.trim().length < 3}>
+                    <Button className="ml-auto" tone="leaf" onClick={() => submit()} disabled={phase === "grading" || swapping || answer.trim().length < 3}>
                       {phase === "grading" ? t("Checking against your material…") : t("Check my answer")}
                     </Button>
                   </div>
                 </Card>
               ) : (
-                <Feedback material={material} result={last} change={lastChange} onNext={next} isLast={index + 1 >= slots.length} />
+                <Feedback material={material} result={last} onSecondLook={(reason) => secondLook(last, reason)} change={lastChange} onNext={next} isLast={index + 1 >= slots.length} />
               )}
             </div>
           )}
@@ -498,7 +580,7 @@ function Frame({ material, progressValue, counter, children }: { material: Mater
 /** The topic title in the language on screen now, not the one used when the answer was marked. */
 const titleOf = (material: Material, change: Change) => material.topics.find((x) => x.id === change.topicId)?.title ?? change.title;
 
-function Feedback({ material, result, change, onNext, isLast }: { material: Material; result: Result; change: Change | null; onNext: () => void; isLast: boolean }) {
+function Feedback({ material, result, change, onNext, onSecondLook, isLast }: { material: Material; result: Result; change: Change | null; onNext: () => void; onSecondLook: (reason: string) => Promise<void>; isLast: boolean }) {
   const t = useT();
   const { grade } = result;
   const s = grade.score;
@@ -519,7 +601,7 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
           <p className="t-title">{headline}</p>
           <p className="prose-read mt-1 leading-relaxed">{grade.explanation}</p>
         </div>
-        <Mascot pose={s >= 80 ? "trophy" : s >= 50 ? "hero" : "dizzy"} size={150} className="hidden shrink-0 sm:block" />
+        <Mascot pose={s >= 80 ? "trophy" : s >= 50 ? "hero" : "dizzy"} size={150} className="max-sm:hidden" />
       </Card>
 
       {change && (
@@ -541,7 +623,11 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
             <ul className="space-y-1.5">
               {grade.right.map((r, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-leaf" aria-hidden="true" /> {r}
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-leaf" aria-hidden="true" />
+                  <span>
+                    {r}
+                    <QuoteLine citation={grade.proof?.right[i]} material={material} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -552,16 +638,16 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
             <p className="mb-2 flex items-center gap-2 t-head text-cherry-deep">
               <IconAlert /> {result.skipped ? t("Key points") : t("What was missing")}
             </p>
-            <ul className="space-y-1.5">
+            <ul className="space-y-3">
               {grade.missing.map((r, i) => (
-                <li key={i} className="flex gap-2">
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-cherry" aria-hidden="true" /> {r}
-                </li>
+                <MissedPoint key={`${i}-${result.question.language}`} point={r} proof={grade.proof?.missing[i]} question={result.question} answer={result.answer} material={material} />
               ))}
             </ul>
           </Card>
         )}
       </div>
+
+      <MixUps items={grade.mixedUp ?? []} material={material} />
 
       {grade.notCovered.length > 0 && (
         <Card className="bg-grape-soft">
@@ -593,6 +679,8 @@ function Feedback({ material, result, change, onNext, isLast }: { material: Mate
           </div>
         </details>
       )}
+
+      {!result.skipped && !grade.selfMarked && (grade.score < 100 || grade.secondLook) && <SecondLook grade={grade} onAsk={onSecondLook} />}
 
       <div className="sticky bottom-3 flex justify-end lg:static">
         <Button ref={nextBtn} size="lg" onClick={onNext} className="w-full sm:w-auto">
