@@ -136,7 +136,6 @@ export function ProgressView() {
   );
 }
 
-const W = 640;
 const H = 200;
 const PAD = { left: 34, right: 14, top: 12, bottom: 12 };
 
@@ -144,7 +143,6 @@ const PAD = { left: 34, right: 14, top: 12, bottom: 12 };
 function ScoreChart({ answers }: { answers: AnswerRecord[] }) {
   const t = useT();
   const last = answers.slice(-30);
-  const x = (i: number) => PAD.left + (last.length === 1 ? 0.5 : i / (last.length - 1)) * (W - PAD.left - PAD.right);
   const y = (score: number) => PAD.top + (1 - score / 100) * (H - PAD.top - PAD.bottom);
   const average = (xs: AnswerRecord[]) => Math.round(xs.reduce((sum, a) => sum + a.grade.score, 0) / xs.length);
   const half = Math.floor(last.length / 2);
@@ -158,13 +156,13 @@ function ScoreChart({ answers }: { answers: AnswerRecord[] }) {
         : now < before - 3
           ? t("Going down: from an average of {0} to {1}. Time for a review.", before, now)
           : t("Steady at an average of {0}.", now);
-  return (
-    <>
-      <p className="text-sm text-ink-soft">{summary}</p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img" aria-label={t("Your last {0} scores: {1}", last.length, last.map((a) => a.grade.score).join(", "))}>
+  const chart = (width: number, show: string) => {
+    const x = (i: number) => PAD.left + (last.length === 1 ? 0.5 : i / (last.length - 1)) * (width - PAD.left - PAD.right);
+    return (
+      <svg viewBox={`0 0 ${width} ${H}`} className={`mt-3 w-full ${show}`} role="img" aria-label={t("Your last {0} scores: {1}", last.length, last.map((a) => a.grade.score).join(", "))}>
         {[0, 50, 80, 100].map((s) => (
           <g key={s}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(s)} y2={y(s)} stroke="var(--color-line)" strokeWidth="1.5" strokeDasharray={s === 50 || s === 80 ? "5 5" : undefined} />
+            <line x1={PAD.left} x2={width - PAD.right} y1={y(s)} y2={y(s)} stroke="var(--color-line)" strokeWidth="1.5" strokeDasharray={s === 50 || s === 80 ? "5 5" : undefined} />
             <text x={PAD.left - 8} y={y(s) + 4.5} textAnchor="end" fontSize="13" fontWeight="700" fill="var(--color-ink-soft)">
               {s}
             </text>
@@ -177,6 +175,14 @@ function ScoreChart({ answers }: { answers: AnswerRecord[] }) {
           </circle>
         ))}
       </svg>
+    );
+  };
+  return (
+    <>
+      <p className="text-sm text-ink-soft">{summary}</p>
+      {/* drawn at two widths, so the numbers stay readable on a phone */}
+      {chart(330, "sm:hidden")}
+      {chart(640, "max-sm:hidden")}
       <p className="mt-1 text-xs font-bold text-ink-soft">{t("Below 50 is weak, 80 and up is strong.")}</p>
     </>
   );
