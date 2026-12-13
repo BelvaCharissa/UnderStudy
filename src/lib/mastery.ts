@@ -1,6 +1,8 @@
 import type { AnswerRecord, Difficulty, TopicProgress, TopicStatus } from "./types";
 
 export const DAY = 24 * 60 * 60 * 1000;
+/** A score from here up counts as a good answer. */
+export const GOOD = 80;
 export const SPACED_INTERVALS = [1, 3, 7] as const;
 
 /** Weighted average of the last five scores, newest weighs most. */
@@ -25,7 +27,7 @@ export function statusFor(scores: number[]): TopicStatus {
   // Two misses in a row (< 50) make a topic weak right away, whatever the average.
   if (lastTwo.length === 2 && lastTwo.every((s) => s < 50)) return "weak";
   if (m < 50) return "weak";
-  if (m < 80) return "learning";
+  if (m < GOOD) return "learning";
   return "strong";
 }
 
@@ -36,22 +38,21 @@ export function computeProgress(materialId: string, topicIds: string[], answers:
     const scores: number[] = [];
     let everWeak = false;
     let interval: number | null = null;
+    let dueAt: number | null = null;
     let lastAt: number | null = null;
     // Walk sessions: answers on the same topic within 2 hours count as one practice.
     let sessionScores: number[] = [];
     let sessionStart = 0;
     const closeSession = () => {
-      if (!sessionScores.length) return;
+      if (!sessionScores.length || lastAt === null) return;
       const avg = sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length;
-      if (everWeak) {
-        if (avg >= 70) {
-          const idx = interval === null ? -1 : SPACED_INTERVALS.indexOf(interval as 1 | 3 | 7);
-          interval = SPACED_INTERVALS[Math.min(idx + 1, SPACED_INTERVALS.length - 1)];
-        } else {
-          interval = 1;
-        }
-      }
       sessionScores = [];
+      if (!everWeak) return;
+      if (avg < 70 || interval === null) interval = SPACED_INTERVALS[0];
+      // Doing well before the review is due does not show it will be remembered later, so the date stays.
+      else if (dueAt !== null && sessionStart < dueAt) return;
+      else interval = SPACED_INTERVALS[Math.min(SPACED_INTERVALS.indexOf(interval as 1 | 3 | 7) + 1, SPACED_INTERVALS.length - 1)];
+      dueAt = lastAt + interval * DAY;
     };
     for (const a of hist) {
       if (sessionScores.length && a.at - sessionStart > 2 * 60 * 60 * 1000) closeSession();
@@ -62,16 +63,18 @@ export function computeProgress(materialId: string, topicIds: string[], answers:
       if (statusFor(scores) === "weak") everWeak = true;
     }
     closeSession();
-    if (everWeak && interval === null) interval = 1;
+    // One lucky answer is not mastery: strong takes good answers to two different questions.
+    const goodQuestions = new Set(hist.filter((a) => a.grade.score >= GOOD).map((a) => a.questionId));
+    const status = statusFor(scores);
     return {
       topicId,
       materialId,
       score: masteryScore(scores),
-      status: statusFor(scores),
+      status: status === "strong" && goodQuestions.size < 2 ? "learning" : status,
       attempts: scores.length,
       everWeak,
       intervalDays: interval,
-      dueAt: everWeak && lastAt && interval ? lastAt + interval * DAY : null,
+      dueAt,
       lastAt,
     };
   });
