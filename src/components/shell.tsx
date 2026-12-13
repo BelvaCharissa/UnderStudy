@@ -112,7 +112,7 @@ function useNav() {
   const lastMaterial = useStore((s) => s.profile.lastMaterialId ?? s.materials[0]?.id);
   return [
     { key: "home", href: "/home", label: t("Home"), art: "home" as const, match: ["/home"] },
-    { key: "learn", href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: t("Learn"), art: "map" as const, match: ["/material", "/ask", "/listen", "/teach"] },
+    { key: "learn", href: lastMaterial ? `/material?id=${lastMaterial}` : "/add", label: t("Learn"), art: "map" as const, match: ["/material", "/ask", "/listen", "/teach", "/twist", "/progress"] },
     { key: "call", href: "/call", label: t("Call"), long: t("Studdy calls"), art: "phone" as const, match: ["/call"] },
     { key: "add", href: "/add", label: t("Add"), long: t("Add material"), art: "add" as const, match: ["/add"] },
     { key: "plan", href: "/plan", label: t("Plan"), art: "calendar" as const, match: ["/plan"] },
@@ -140,7 +140,7 @@ function Chrome({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">
         {t("Skip to content")}
       </a>
-      <Scene name={path === "/material" || path === "/teach" ? "sky" : focus || path === "/call" || path.startsWith("/listen") ? "room" : "meadow"} />
+      <Scene name={path === "/material" || path === "/teach" || path === "/twist" ? "sky" : focus || path === "/call" || path.startsWith("/listen") ? "room" : "meadow"} />
       <div className="flex min-h-dvh">
         {!focus && (
           <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-white/85 px-4 py-6 backdrop-blur-md lg:flex">

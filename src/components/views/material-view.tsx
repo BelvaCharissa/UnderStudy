@@ -16,7 +16,7 @@ import { Art } from "@/components/art";
 import { BookTabs } from "@/components/book-tabs";
 import { SourceDrawer } from "@/components/source";
 import { Button, CARD_BG, LinkButton, StatusChip, buttonClass, cx, kindLabel } from "@/components/ui";
-import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconTarget, IconTrash, IconTrophy } from "@/components/icons";
+import { IconArrowRight, IconBook, IconCalendar, IconChat, IconCheck, IconChest, IconEye, IconFile, IconHeadphones, IconLock, IconTarget, IconTrash, IconTrend, IconTrophy } from "@/components/icons";
 import { useT } from "@/lib/i18n";
 
 /** Horizontal offsets (in % of the map width) that make the climb wind left and right. */
@@ -222,9 +222,20 @@ export function MaterialView() {
           </span>
         </Link>
 
+        <Link href={`/twist?id=${material.id}`} className="group flex min-h-27 items-center gap-2 rounded-3xl bg-grape-deep py-2 pl-2 pr-5 text-white shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 active:scale-[0.98]">
+          <Mascot pose="detective" size={92} />
+          <span className="min-w-0 flex-1">
+            <b className="t-title block">{t("Twist test")}</b>
+            <span className="text-sm">{t("One idea, two situations. Does it still work when things change?")}</span>
+          </span>
+        </Link>
+
         <div className="flex flex-col gap-3">
           <LinkButton href={`/ask?id=${material.id}`} tone="white" className="w-full">
             <IconChat size={20} />{" "}{t("Ask about this material")}
+          </LinkButton>
+          <LinkButton href={`/progress?id=${material.id}`} tone="white" className="w-full">
+            <IconTrend size={20} />{" "}{t("Progress and report")}
           </LinkButton>
           {weak.length > 0 && (
             <LinkButton href={`/practice?id=${material.id}&mode=weak`} tone="cherry" className="w-full">
