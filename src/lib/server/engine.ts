@@ -105,6 +105,7 @@ export async function makeQuestions(input: {
   const typeList = input.types.map((t) => `${t} ("${QUESTION_TYPE_LABEL[t]}")`).join(", ");
   const { data, model } = await runObject({
     schema: QuestionsSchema,
+    fast: true,
     temperature: 0.7,
     system:
       "You are a tutor who writes practice questions that test real understanding of the learner's own material. Every question must be answerable from the material alone. You never use outside knowledge.",
@@ -311,6 +312,7 @@ export async function retell(input: { question: string; point: string; answer: s
   const { data, model } = await runObject({
     schema: RetellSchema,
     fast: true,
+    reasoning: "none",
     temperature: 0.6,
     system: "You are a patient tutor. A learner missed one idea from their own study material and needs it explained in a different way. Every fact comes from the material; you never add outside facts.",
     prompt: `The question they answered: ${input.question}
@@ -350,6 +352,7 @@ export async function makeTwist(input: { topic: { title: string; summary: string
   }
   const { data, model } = await runObject({
     schema: TwistSchema,
+    fast: true,
     temperature: 0.8,
     system: "You write pairs of questions that show whether a learner can use an idea when the situation changes. The ideas come only from the learner's own material.",
     prompt: `Topic: ${input.topic.title}
@@ -390,6 +393,7 @@ async function searchWords(question: string, topics: string[]): Promise<string> 
     const { data } = await runObject({
       schema: SearchSchema,
       fast: true,
+      reasoning: "none",
       temperature: 0,
       timeoutMs: 10_000,
       system: "You turn a learner's question into search words for their study material.",
@@ -425,6 +429,7 @@ export async function askTutor(input: {
 
   const { data, model } = await runObject({
     schema: AskSchema,
+    fast: true,
     temperature: 0.2,
     system:
       "You are a tutor who answers ONLY from the learner's study material. If the material does not directly answer the question, you must say so and must not answer from general knowledge.",
@@ -469,6 +474,7 @@ export async function translate(input: { texts: string[]; language: string }): P
   const { data, model } = await runObject({
     schema: TranslateSchema,
     fast: true,
+    reasoning: "none",
     temperature: 0,
     system: "You translate study-app text faithfully. Keep quoted statements, formulas and technical terms accurate.",
     prompt: `Translate each item into ${lang(input.language)}. Return the same number of items in the same order.\n\n${JSON.stringify(input.texts)}`,
@@ -541,6 +547,7 @@ export async function explainTopic(input: { topic: { title: string; summary: str
   }
   const { data, model } = await runObject({
     schema: ExplainSchema,
+    fast: true,
     temperature: 0.4,
     system:
       "You are a friendly tutor recording a short audio explanation of a learner's study material. Use ONLY the material given; never add facts from general knowledge.",
@@ -583,6 +590,7 @@ export async function makeSlip(input: { topic: { title: string; summary: string 
   if (!aiEnabled) return { data: mock.slip(input.pages), demo: true };
   const { data, model } = await runObject({
     schema: SlipSchema,
+    fast: true,
     temperature: 0.8,
     system:
       "You write lines for Studdy, an eager student who explains a topic to the learner and gets exactly one thing wrong. Every other line must be true according to the material. Use ONLY the material given.",
@@ -632,6 +640,7 @@ export async function callReply(input: CallInput): Promise<EngineResult<CallRepl
   const { data, model } = await runObject({
     schema: CallSchema,
     fast: true,
+    reasoning: "none",
     temperature: 0.6,
     system: `You are Studdy, a warm and curious study buddy giving the learner a short spoken exam on the phone. You know ONLY the material given and never use outside knowledge. ${SPEECH_NOTE}`,
     prompt: `Topic: ${input.topic.title}
@@ -681,6 +690,7 @@ export async function callReport(input: CallInput): Promise<EngineResult<Grade>>
   }
   const { data, model } = await runObject({
     schema: CallReportSchema,
+    fast: true,
     system: `You mark a short spoken exam fairly, using only the learner's own material. ${SPEECH_NOTE}`,
     prompt: `Topic: ${input.topic.title}
 

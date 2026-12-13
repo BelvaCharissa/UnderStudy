@@ -184,7 +184,7 @@ Every call goes through a stateless route in `src/app/api`, using the **Vercel A
 
 - **Made-up quotes:** the server looks for every quote in the material (`verifyQuote` in `src/lib/text.ts`). Only quotes it finds are shown as checked. An "answer" from the tutor without one becomes "not covered".
 - **Uneven marking:** the model says yes, partly or no for each rubric point, and code turns that into the score.
-- **Slow or failing model:** if the first model hasn't answered in 4 seconds, a second one starts and the first good answer wins. Eight Gemini models are tried in order, and a model over its quota is skipped for a while.
+- **Slow or failing model:** if the first model hasn't answered in 2 seconds, a second one starts and the first good answer wins. Eight Gemini models are tried in order, and a model over its quota is skipped for a while.
 - **No AI at all:** topics are made by page, earlier questions come back, you tick the key points to mark yourself, and **Ask Studdy** shows the closest passages.
 - **No API key:** the app runs in a clearly labelled demo mode, so it can still be explored.
 
@@ -224,7 +224,7 @@ npm run dev                   # http://localhost:3000
 | `GOOGLE_GENERATIVE_AI_API_KEY` | For real AI | Free key from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | For accounts | From your Supabase project's API settings |
 | `SUPABASE_SECRET_KEY` | For accounts | Server only; creates guest and email accounts |
-| `GEMINI_MODELS`, `AI_HEDGE_MS` | Optional | Change the model order or the 4-second wait |
+| `GEMINI_MODELS`, `AI_HEDGE_MS` | Optional | Change the model order or the 2-second wait |
 
 To turn on accounts, run [`supabase/migrations/0001_user_state.sql`](supabase/migrations/0001_user_state.sql) in the Supabase SQL editor and fill in the three Supabase variables.
 

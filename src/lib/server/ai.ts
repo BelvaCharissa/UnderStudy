@@ -33,7 +33,7 @@ export const aiEnabled = !!google || useGateway;
 export class AiUnavailableError extends Error {}
 
 /** Start a second model if the first has not answered by then (Gemini latency varies a lot). */
-const HEDGE_AFTER_MS = Number(process.env.AI_HEDGE_MS ?? 4_000);
+const HEDGE_AFTER_MS = Number(process.env.AI_HEDGE_MS ?? 2_000);
 
 /** Models that hit a quota limit are skipped for a while instead of slowing every request down. */
 const cooling = new Map<string, number>();
@@ -55,7 +55,7 @@ export async function runObject<T>(opts: {
   temperature?: number;
   timeoutMs?: number;
   reasoning?: "none" | "low" | "medium" | "high";
-  /** Try the quick Lite models first: for translations and live conversation, where waiting hurts more than nuance helps. */
+  /** Try the quick Lite models first. Only marking and splitting a whole document start with a bigger model. */
   fast?: boolean;
 }): Promise<{ data: T; model: string }> {
   const all = google ? GOOGLE_MODELS : GATEWAY_MODELS;
@@ -63,7 +63,10 @@ export async function runObject<T>(opts: {
   const available = all.filter((m) => (cooling.get(m) ?? 0) < now);
   const usable = available.length ? available : all;
   const isLite = (m: string) => m.includes("lite");
-  const models = opts.fast ? [...usable.filter(isLite), ...usable.filter((m) => !isLite(m))] : usable;
+  const lite = usable.filter(isLite);
+  const full = usable.filter((m) => !isLite(m));
+  // A quick model is always next in line, so a slow or overloaded first model costs two seconds at most.
+  const models = opts.fast ? [...lite, ...full] : [...full.slice(0, 1), ...lite, ...full.slice(1)];
   const controller = new AbortController();
   const timeout = AbortSignal.timeout(opts.timeoutMs ?? 40_000);
 
@@ -95,7 +98,7 @@ export async function runObject<T>(opts: {
       const id = models[next++];
       running++;
       clearTimeout(hedgeTimer);
-      hedgeTimer = setTimeout(launch, opts.fast ? HEDGE_AFTER_MS / 2 : HEDGE_AFTER_MS);
+      hedgeTimer = setTimeout(launch, HEDGE_AFTER_MS);
       attempt(id).then(
         (r) => {
           if (done) return;
