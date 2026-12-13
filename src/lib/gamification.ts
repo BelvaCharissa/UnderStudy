@@ -105,6 +105,12 @@ export function bestStreak(answers: AnswerRecord[]): number {
 /** Rounds of "Teach Studdy" are saved as answers that open with what Studdy said. */
 export const TEACH_PREFIX = "Studdy said:";
 
+/** Answers from a "Twist test" open with this. */
+export const TWIST_PREFIX = "Twist test:";
+
+/** From this many points lower in the new situation, the understanding did not carry over. */
+export const CARRY_OVER_GAP = 25;
+
 /** Spoken exams are saved as answers that open with this. */
 export const CALL_PREFIX = "Call with Studdy:";
 
